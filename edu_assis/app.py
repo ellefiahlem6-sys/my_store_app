@@ -1,0 +1,3086 @@
+import base64
+import functools
+import hashlib
+import io
+import json
+import logging
+import math
+import os
+import re
+import sqlite3
+import uuid
+from datetime import datetime
+from typing import Literal, Optional
+
+import pandas as pd
+import streamlit as st
+from docx import Document
+from docx.enum.table import WD_ALIGN_VERTICAL
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Inches, Mm, Pt
+from openai import OpenAI
+from pydantic import BaseModel
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("edu-assistant")
+
+# النموذج الرئيسي (كتابة الجذاذات والامتحانات) ونموذج الصور (قراءة الأوراق والتصحيح).
+# يمكن تغييرهما بدون لمس الكود: أضف OPENAI_MODEL و OPENAI_VISION_MODEL في Secrets على Streamlit.
+DEFAULT_MODEL = "gpt-6.1-sol"
+DEFAULT_VISION_MODEL = "gpt-6.1-terra"
+FALLBACK_MODEL = "gpt-4o"  # يُستعمل تلقائياً إن لم يتوفر النموذج في حسابك
+DB_PATH = "history.db"
+
+# ---- المحاولات المجانية: أوقفناها للتجربة. ضعها True عند ربط الدفع ----
+LIMITS_ENABLED = False
+GUEST_FREE = 0
+MEMBER_FREE = 30
+
+IMG_TYPES = ["png", "jpg", "jpeg"]
+DOC_TYPES = ["docx", "xlsx", "xls", "csv", "txt", "pdf", "pptx"]
+DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+# =====================================================================
+# نماذج البيانات (Structured Outputs)
+# =====================================================================
+class Block(BaseModel):
+    heading: str
+    content: str
+
+
+class LessonModel(BaseModel):
+    title: str
+    field: str
+    lesson_blocks: list[Block]
+
+
+class Slide(BaseModel):
+    heading: str
+    bullets: list[str]
+
+
+class SlideDeck(BaseModel):
+    title: str
+    slides: list[Slide]
+
+
+class LessonTurn(BaseModel):
+    reply: str
+    draft: Optional[LessonModel]
+
+
+class Chart(BaseModel):
+    kind: Literal["bar", "line", "pie"]
+    title: str
+    x_label: str
+    y_label: str
+    labels: list[str]
+    values: list[float]
+
+
+class Q(BaseModel):
+    text: str
+    points: float
+    level: Literal["معرفة", "تطبيق", "تحليل"]
+    objective: str
+    answer: str
+    lines: int
+    chart: Optional[Chart]
+
+
+class Part(BaseModel):
+    title: str
+    questions: list[Q]
+
+
+class ExamModel(BaseModel):
+    title: str
+    parts: list[Part]
+
+
+class ExamTurn(BaseModel):
+    reply: str
+    draft: Optional[ExamModel]
+
+
+class Mistake(BaseModel):
+    description: str
+    correction: str
+    category: Literal["لغوي", "مفهومي", "تطبيقي", "منهجي"]
+
+
+class QScore(BaseModel):
+    number: str
+    score: float
+    max_score: float
+    note: str
+
+
+class StudentResult(BaseModel):
+    student_name: str
+    transcription: str
+    score: float
+    max_score: float
+    strengths: list[str]
+    mistakes: list[Mistake]
+    comment: str
+    questions: list[QScore]
+
+
+# <<WORD-START>>
+# =====================================================================
+# التسميات حسب اللغة
+# =====================================================================
+LABELS = {
+    "العربية": {
+        "ministry": "الجمهورية التونسية\nوزارة التربية", "prof": "الأستاذ(ة)", "subj": "المادة", "level_": "المستوى",
+        "dur": "المدة", "date": "التاريخ", "pts": "ن", "annex": "الوثائق المرفقة", "spec": "جدول المواصفات",
+        "obj": "الهدف", "level": "المستوى", "qn": "السؤال", "points": "النقاط", "key": "سلّم الإصلاح",
+        "total": "المجموع", "answer": "الإصلاح", "name": "الاسم واللقب", "cls": "القسم", "mark": "العدد",
+        "partw": "الجزء", "grading": "جدول التنقيط", "luck": "بالتوفيق", "topic": "الموضوع",
+        "lesson": "الدرس", "field": "مدار الاهتمام",
+        "secret": "وثيقة الأستاذ — لا تُسلَّم للتلميذ",
+        "mark_rules": "تُقبل كل إجابة تؤدّي المعنى نفسه. النقاط من مضاعفات 0.25، ولا تُمنح العلامة كاملة إلا إذا استوفى الجواب كل العناصر.",
+        "elements": "عناصر الإجابة وتوزيع النقاط",
+    },
+    "الفرنسية": {
+        "ministry": "République Tunisienne\nMinistère de l'Éducation", "prof": "Prof", "subj": "Matière", "level_": "Niveau",
+        "dur": "Durée", "date": "Date", "pts": "pts", "annex": "Annexes", "spec": "Tableau de spécifications",
+        "obj": "Objectif", "level": "Niveau", "qn": "Question", "points": "Points", "key": "Corrigé et barème",
+        "total": "Total", "answer": "Corrigé", "name": "Nom et prénom", "cls": "Classe", "mark": "Note",
+        "partw": "Partie", "grading": "Barème", "luck": "Bon travail", "topic": "Sujet",
+        "lesson": "Leçon", "field": "Centre d'intérêt",
+        "secret": "Document de l'enseignant — à ne pas remettre à l'élève",
+        "mark_rules": "Toute formulation équivalente est acceptée. Les points sont des multiples de 0,25. La note complète n'est donnée que si tous les éléments sont présents.",
+        "elements": "Éléments de réponse et répartition des points",
+    },
+    "الإنجليزية": {
+        "ministry": "Republic of Tunisia\nMinistry of Education", "prof": "Teacher", "subj": "Subject", "level_": "Level",
+        "dur": "Duration", "date": "Date", "pts": "pts", "annex": "Annexes", "spec": "Specification table",
+        "obj": "Objective", "level": "Level", "qn": "Question", "points": "Points", "key": "Answer key and marking scheme",
+        "total": "Total", "answer": "Answer", "name": "Full name", "cls": "Class", "mark": "Mark",
+        "partw": "Part", "grading": "Marking grid", "luck": "Good luck", "topic": "Topic",
+        "lesson": "Lesson", "field": "Theme",
+        "secret": "Teacher's copy — do not give to the student",
+        "mark_rules": "Any answer that carries the same meaning is accepted. Marks are in steps of 0.25. Full marks only when every element is present.",
+        "elements": "Expected elements and mark breakdown",
+    },
+}
+DUR_FR = {"ساعة واحدة": "1h", "ساعتان": "2h", "3 ساعات": "3h", "4 ساعات": "4h"}
+DUR_EN = {"ساعة واحدة": "1 hour", "ساعتان": "2 hours", "3 ساعات": "3 hours", "4 ساعات": "4 hours"}
+
+PAGE_W = 6.6  # العرض المتاح بالبوصة (A4 بهوامش 0.8)
+
+PPR_ORDER = [
+    "pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr",
+    "suppressLineNumbers", "pBdr", "shd", "tabs", "suppressAutoHyphens", "kinsoku", "wordWrap",
+    "overflowPunct", "topLinePunct", "autoSpaceDE", "autoSpaceDN", "bidi", "adjustRightInd",
+    "snapToGrid", "spacing", "ind", "contextualSpacing", "mirrorIndents", "suppressOverlap", "jc",
+    "textDirection", "textAlignment", "textboxTightWrap", "outlineLvl", "divId", "cnfStyle", "rPr",
+    "sectPr", "pPrChange",
+]
+
+
+def _tag(el):
+    return el.tag.split("}")[1]
+
+
+def ppr_insert(pPr, el):
+    """يُدخل عنصراً في pPr في موضعه الصحيح حسب مخطط Word."""
+    idx = PPR_ORDER.index(_tag(el))
+    for child in pPr:
+        name = _tag(child)
+        if name in PPR_ORDER and PPR_ORDER.index(name) > idx:
+            child.addprevious(el)
+            return
+    pPr.append(el)
+
+
+def style_run(run, lang, size=12, bold=False):
+    rtl = lang == "العربية"
+    font = "Arial" if rtl else "Times New Roman"
+    code = {"العربية": "ar-TN", "الفرنسية": "fr-FR"}.get(lang, "en-US")
+    bold = bold or bool(run.font.bold)
+    run.font.name = font
+    run.font.size = Pt(size)
+    if bold:
+        run.font.bold = True
+    rPr = run._element.get_or_add_rPr()
+    rFonts = rPr.get_or_add_rFonts()
+    for attr in ("w:ascii", "w:hAnsi", "w:cs"):
+        rFonts.set(qn(attr), font)
+    if rtl:
+        run.font.rtl = True
+        if bold:
+            run.font.cs_bold = True
+        szCs = OxmlElement("w:szCs")
+        szCs.set(qn("w:val"), str(int(size * 2)))
+        rPr.find(qn("w:sz")).addnext(szCs)
+    noproof = OxmlElement("w:noProof")
+    rPr.find(qn("w:sz")).addprevious(noproof)
+    le = OxmlElement("w:lang")
+    le.set(qn("w:val"), code)
+    if rtl:
+        le.set(qn("w:bidi"), code)
+    rPr.append(le)
+
+
+def fmt(p, lang, align="start", bold=False, size=12):
+    """align: start (بداية السطر: يمين للعربية ويسار لغيرها) | center"""
+    rtl = lang == "العربية"
+    if rtl:
+        ppr_insert(p._p.get_or_add_pPr(), OxmlElement("w:bidi"))
+    if align == "center":
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    elif not rtl:
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    for run in p.runs:
+        style_run(run, lang, size, bold)
+
+
+def add_par(doc, text, lang, align="start", bold=False, size=12, after=None):
+    p = doc.add_paragraph()
+    p.add_run(text)
+    fmt(p, lang, align, bold, size)
+    if after is not None:
+        p.paragraph_format.space_after = Pt(after)
+    return p
+
+
+def spacer(doc, pts=4):
+    p = doc.add_paragraph()
+    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.line_spacing = Pt(pts)
+    return p
+
+
+def dotted_line(doc):
+    """سطر منقّط بعرض الصفحة (tab بنقاط قائدة) يظهر مستقلاً مهما تكرر."""
+    p = doc.add_paragraph()
+    p.paragraph_format.space_after = Pt(0)
+    p.paragraph_format.line_spacing = Pt(22)
+    tabs = OxmlElement("w:tabs")
+    tab = OxmlElement("w:tab")
+    tab.set(qn("w:val"), "right")
+    tab.set(qn("w:leader"), "dot")
+    tab.set(qn("w:pos"), str(int(PAGE_W * 1440) - 20))
+    tabs.append(tab)
+    ppr_insert(p._p.get_or_add_pPr(), tabs)
+    p.add_run("\t")
+    return p
+
+
+def rtl_table(t):
+    tblPr = t._tbl.tblPr
+    el = OxmlElement("w:bidiVisual")
+    anchor = tblPr.find(qn("w:tblW"))
+    if anchor is not None:
+        anchor.addprevious(el)
+    else:
+        tblPr.append(el)
+
+
+def make_table(doc, rows, widths, lang, grid=True):
+    t = doc.add_table(rows=rows, cols=len(widths))
+    if grid:
+        t.style = "Table Grid"
+    t.autofit = False
+    if lang == "العربية":
+        rtl_table(t)
+    for i, w in enumerate(widths):
+        t.columns[i].width = Inches(w)
+    for r in t.rows:
+        for i, w in enumerate(widths):
+            r.cells[i].width = Inches(w)
+    return t
+
+
+ACCENT_COLORS = {"أزرق": ("1F4E79", "DCE9F5"), "أخضر": ("2E6B3A", "DDEFE0"), "بنفسجي": ("5B3A8C", "E8E0F3"),
+                 "برتقالي": ("B35C00", "FBE8D0"), "أحمر": ("9B2C2C", "F6DCDC"), "رمادي": ("404040", "E7E6E6"),
+                 "كحلي": ("1A2744", "E4E8F0"), "عنابي": ("8E1B2C", "F6E4E7"), "تركواز": ("0F6E6B", "DDF3F2"),
+                 "ذهبي": ("8A6A12", "F8F1D8"), "بني": ("6B4226", "F3E8DF"), "وردي": ("9D174D", "FCE7F0")}
+DOC_DESIGNS = {
+    "كلاسيكي للطباعة": {"accent": None, "border": "single", "sz": "8"},
+    "رسمي مؤطر": {"accent": None, "border": "double", "sz": "12"},
+    "أزرق مدرسي": {"accent": "أزرق", "border": "single", "sz": "12"},
+    "أخضر هادئ": {"accent": "أخضر", "border": "single", "sz": "12"},
+    "كحلي رسمي": {"accent": "كحلي", "border": "double", "sz": "12"},
+    "عنابي": {"accent": "عنابي", "border": "single", "sz": "12"},
+    "تركواز": {"accent": "تركواز", "border": "single", "sz": "10"},
+    "بنفسجي": {"accent": "بنفسجي", "border": "single", "sz": "12"},
+    "برتقالي دافئ": {"accent": "برتقالي", "border": "single", "sz": "10"},
+    "ذهبي خفيف": {"accent": "ذهبي", "border": "double", "sz": "10"},
+    "رمادي هادئ": {"accent": "رمادي", "border": "single", "sz": "8"},
+    "بني دافئ": {"accent": "بني", "border": "single", "sz": "10"},
+    "وردي هادئ": {"accent": "وردي", "border": "single", "sz": "10"},
+    "بلا إطار": {"accent": None, "border": "none", "sz": "0"},
+}
+ACCENT = {"name": None, "border": "double", "sz": "12"}
+
+
+def set_accent(name):
+    ACCENT["name"] = name if name in ACCENT_COLORS else None
+
+
+def apply_design():
+    name = st.session_state.get("pf_doc_design") or "رسمي مؤطر"
+    design = DOC_DESIGNS.get(name, DOC_DESIGNS["رسمي مؤطر"])
+    ACCENT["name"] = design["accent"]
+    ACCENT["border"] = design["border"]
+    ACCENT["sz"] = design["sz"]
+
+
+def shade(cell, fill="E7E6E6"):
+    if ACCENT["name"] and fill in ("E7E6E6", "F2F2F2"):
+        fill = ACCENT_COLORS[ACCENT["name"]][1]
+    tcPr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), fill)
+    tcPr.append(shd)
+
+
+def cell_text(cell, text, lang, size=11, bold=False, align="center", valign=True):
+    p = cell.paragraphs[0]
+    p.add_run(text)
+    fmt(p, lang, align, bold, size)
+    p.paragraph_format.space_before = Pt(2)
+    p.paragraph_format.space_after = Pt(2)
+    if valign:
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+
+
+_SEP_RE = re.compile(r"^\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$")
+
+
+def _inline(p, text):
+    """يدعم **عريض** فقط (لا يلمس علامة * في العمليات الحسابية)."""
+    for part in re.split(r"(\*\*[^*]+\*\*)", text):
+        if not part:
+            continue
+        if part.startswith("**") and part.endswith("**") and len(part) > 4:
+            p.add_run(part[2:-2]).bold = True
+        else:
+            p.add_run(part)
+
+
+def _md_table(container, rows, lang, width):
+    cols = max(len(r) for r in rows)
+    t = container.add_table(len(rows), cols)
+    t.style = "Table Grid"
+    if lang == "العربية":
+        rtl_table(t)
+    for j in range(cols):
+        t.columns[j].width = Inches(width / cols)
+    for i, row in enumerate(rows):
+        for j in range(cols):
+            cell = t.cell(i, j)
+            cell.width = Inches(width / cols)
+            if i == 0:
+                shade(cell, "F2F2F2")
+            p = cell.paragraphs[0]
+            _inline(p, row[j] if j < len(row) else "")
+            fmt(p, lang, "center", i == 0, 10.5)
+
+
+def add_markdown(container, text, lang, size=12, width=PAGE_W, align="start"):
+    """يكتب نص Markdown (جداول، **عريض**، عناوين #، قوائم -) داخل مستند أو خلية Word."""
+    if not text or not str(text).strip():
+        return
+    is_cell = hasattr(container, "_tc")
+    first = container.paragraphs[0] if is_cell and not container.paragraphs[0].runs else None
+
+    def new_par():
+        nonlocal first
+        if first is not None:
+            p, first = first, None
+            return p
+        return container.add_paragraph()
+
+    lines = str(text).replace("\r", "").split("\n")
+    i, last_table = 0, False
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith("|") and line.count("|") >= 2:
+            block = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                block.append(lines[i].strip())
+                i += 1
+            rows = [[c.strip() for c in b.strip("|").split("|")] for b in block if not _SEP_RE.match(b)]
+            if rows:
+                _md_table(container, rows, lang, width)
+                last_table = True
+            continue
+        i += 1
+        if not line:
+            continue
+        last_table = False
+        bold, sz = False, size
+        h = re.match(r"^#{1,6}\s+(.*)$", line)
+        if h:
+            line, bold, sz = h.group(1), True, size + 1
+        else:
+            b = re.match(r"^[-*•]\s+(.*)$", line)
+            if b:
+                line = "• " + b.group(1)
+        p = new_par()
+        _inline(p, line)
+        fmt(p, lang, align, bold, sz)
+        p.paragraph_format.space_after = Pt(3)
+    if first is not None:
+        first.paragraph_format.line_spacing = Pt(2)
+    if is_cell and last_table:
+        container.add_paragraph().paragraph_format.line_spacing = Pt(2)
+
+
+def add_figure(container, png, width_in):
+    p = container.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.add_run().add_picture(io.BytesIO(png), width=Inches(width_in))
+
+
+@functools.lru_cache(maxsize=64)
+def _chart_cached(key, lang):
+    from matplotlib.figure import Figure
+
+    ch = json.loads(key)
+    rtl = lang == "العربية"
+
+    def sh(t):
+        t = str(t or "")
+        if rtl:
+            try:
+                import arabic_reshaper
+                from bidi.algorithm import get_display
+
+                return get_display(arabic_reshaper.reshape(t))
+            except Exception:
+                return t
+        return t
+
+    labels = [sh(x) for x in ch.get("labels", [])]
+    vals = [float(v) for v in ch.get("values", [])]
+    n = min(len(labels), len(vals))
+    if n == 0:
+        return None
+    labels, vals = labels[:n], vals[:n]
+    fig = Figure(figsize=(5.4, 3.1))
+    ax = fig.subplots()
+    kind = ch.get("kind")
+    if kind == "pie":
+        ax.pie([abs(v) for v in vals], labels=labels, autopct="%1.0f%%", startangle=90)
+        ax.axis("equal")
+    elif kind == "line":
+        ax.plot(labels, vals, marker="o", color="#2F5597")
+        ax.grid(True, alpha=0.3)
+    else:
+        ax.bar(labels, vals, color="#4472C4")
+        ax.grid(axis="y", alpha=0.3)
+    if kind != "pie":
+        ax.set_xlabel(sh(ch.get("x_label")))
+        ax.set_ylabel(sh(ch.get("y_label")))
+    ax.set_title(sh(ch.get("title")), fontsize=11)
+    fig.tight_layout()
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=160)
+    return buf.getvalue()
+
+
+def chart_png(ch, lang):
+    if not ch:
+        return None
+    try:
+        return _chart_cached(json.dumps(ch, sort_keys=True, ensure_ascii=False), lang)
+    except Exception as e:
+        log.warning("تعذر رسم المبيان: %s", e)
+        return None
+
+
+def add_page_border(doc):
+    if ACCENT.get("border") == "none":
+        return
+    for section in doc.sections:
+        sectPr = section._sectPr
+        for old in sectPr.findall(qn("w:pgBorders")):
+            sectPr.remove(old)
+        pg = OxmlElement("w:pgBorders")
+        pg.set(qn("w:offsetFrom"), "page")
+        for name in ("top", "left", "bottom", "right"):
+            b = OxmlElement(f"w:{name}")
+            b.set(qn("w:val"), "single" if ACCENT.get("border") == "single" else "double")
+            b.set(qn("w:sz"), str(ACCENT.get("sz") or "12"))
+            b.set(qn("w:space"), "24")
+            b.set(qn("w:color"), ACCENT_COLORS[ACCENT["name"]][0] if ACCENT["name"] else "000000")
+            pg.append(b)
+        # مخطط Word يشترط أن يأتي pgBorders بعد pgMar مباشرة
+        pgMar = sectPr.find(qn("w:pgMar"))
+        if pgMar is not None:
+            pgMar.addnext(pg)
+        else:
+            sectPr.append(pg)
+
+
+def new_doc():
+    apply_design()
+    doc = Document()
+    s = doc.sections[0]
+    s.page_width, s.page_height = Mm(210), Mm(297)
+    s.left_margin = s.right_margin = Inches(0.8)
+    s.top_margin = s.bottom_margin = Inches(0.8)
+    add_page_border(doc)
+    return doc
+
+
+def finish(doc):
+    bio = io.BytesIO()
+    doc.save(bio)
+    bio.seek(0)
+    return bio
+
+
+def exam_type_for(lang, title):
+    if lang == "الفرنسية":
+        return (title.replace("فرض مراقبة", "Devoir de Contrôle").replace("فرض تأليفي", "Devoir de Synthèse")
+                .replace("عدد", "n°"))
+    if lang == "الإنجليزية":
+        return title.replace("فرض مراقبة", "Control Test").replace("فرض تأليفي", "Synthesis Test").replace("عدد", "No.")
+    return title
+
+
+def duration_for(lang, d):
+    return {"الفرنسية": DUR_FR, "الإنجليزية": DUR_EN}.get(lang, {}).get(d, d)
+
+
+def exam_header(doc, lang, m, suffix=""):
+    L = LABELS[lang]
+    t = make_table(doc, 3, [PAGE_W / 2, PAGE_W / 2], lang)
+    cell_text(t.cell(0, 0), f"{L['ministry']}\n{m['school']}", lang, 10, True)
+    cell_text(t.cell(0, 1), f"{L['prof']}: {m['teacher']}\n{L['subj']}: {m['subject']}\n{L['level_']}: {m['grade']}", lang, 10, True)
+    t.rows[1].cells[0].merge(t.rows[1].cells[1])
+    cell_text(t.cell(1, 0), exam_type_for(lang, m["exam_title"]) + suffix, lang, 15, True)
+    shade(t.cell(1, 0))
+    t.rows[2].cells[0].merge(t.rows[2].cells[1])
+    cell_text(t.cell(2, 0), f"{L['dur']}: {duration_for(lang, m['duration'])}   |   {L['date']}: {m['date']}", lang, 10)
+    spacer(doc, 6)
+
+
+def student_line(doc, lang, m):
+    L = LABELS[lang]
+    t = make_table(doc, 1, [3.2, 1.5, 1.9], lang)
+    cell_text(t.cell(0, 0), f"{L['name']}: ..............................", lang, 11, False, "start")
+    cell_text(t.cell(0, 1), f"{L['cls']}: ........", lang, 11, False, "start")
+    cell_text(t.cell(0, 2), f"{L['mark']}:      / {m['total']:g}", lang, 12, True, "center")
+    spacer(doc, 8)
+
+
+def all_questions(exam):
+    return [(p["title"], q) for p in exam["parts"] for q in p["questions"]]
+
+
+def exam_total(exam):
+    return round(sum(q["points"] for _, q in all_questions(exam)), 2)
+
+
+def rescale_points(exam, target):
+    qs = [q for _, q in all_questions(exam)]
+    tot = sum(q["points"] for q in qs)
+    if not qs or tot <= 0:
+        return exam
+    f = target / tot
+    for q in qs:
+        q["points"] = max(0.25, round(q["points"] * f * 4) / 4)
+    diff = round(target - sum(q["points"] for q in qs), 2)
+    big = max(qs, key=lambda q: q["points"])
+    big["points"] = round(big["points"] + diff, 2)
+    return exam
+
+
+def add_images_annex(doc, lang, images):
+    if not images:
+        return
+    doc.add_page_break()
+    add_par(doc, LABELS[lang]["annex"], lang, "center", True, 16)
+    for img in images:
+        try:
+            doc.add_picture(io.BytesIO(img), width=Inches(5.5))
+            doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        except Exception as e:
+            log.warning("تعذر إدراج صورة في الملحق: %s", e)
+
+
+def create_exam_doc(exam, lang, m, images=None, suffix=""):
+    L = LABELS[lang]
+    doc = new_doc()
+    exam_header(doc, lang, m, suffix)
+    student_line(doc, lang, m)
+    if exam.get("title"):
+        add_par(doc, f"{L['topic']}: {exam['title']}", lang, "center", True, 12, after=6)
+
+    n = 0
+    part_totals = []
+    for i, part in enumerate(exam["parts"], 1):
+        ptot = round(sum(q["points"] for q in part["questions"]), 2)
+        part_totals.append((i, ptot))
+        ht = make_table(doc, 1, [PAGE_W], lang)
+        shade(ht.cell(0, 0))
+        cell_text(ht.cell(0, 0), f"{part['title']}   ({ptot:g} {L['pts']})", lang, 13, True, "start")
+        spacer(doc, 6)
+        for q in part["questions"]:
+            n += 1
+            t = make_table(doc, 1, [0.45, PAGE_W - 1.25, 0.8], lang)
+            cell_text(t.cell(0, 0), str(n), lang, 12, True)
+            shade(t.cell(0, 0), "F2F2F2")
+            qcell = t.cell(0, 1)
+            add_markdown(qcell, q["text"], lang, 12, width=PAGE_W - 1.45)
+            png = chart_png(q.get("chart"), lang)
+            if png:
+                add_figure(qcell, png, 4.4)
+            else:
+                qcell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            cell_text(t.cell(0, 2), f"{q['points']:g} {L['pts']}", lang, 11, True)
+            lines = max(0, min(int(q.get("lines", 0)), 14))
+            if lines:
+                spacer(doc, 4)
+                for _ in range(lines):
+                    dotted_line(doc)
+            spacer(doc, 10)
+
+    # جدول التنقيط
+    if part_totals:
+        add_par(doc, L["grading"], lang, "center", True, 12, after=4)
+        cols = len(part_totals) + 1
+        w = PAGE_W / cols
+        t = make_table(doc, 2, [w] * cols, lang)
+        for j, (i, ptot) in enumerate(part_totals):
+            cell_text(t.cell(0, j), f"{L['partw']} {i}", lang, 10, True)
+            shade(t.cell(0, j), "F2F2F2")
+            cell_text(t.cell(1, j), f"      / {ptot:g}", lang, 10)
+        cell_text(t.cell(0, cols - 1), L["total"], lang, 10, True)
+        shade(t.cell(0, cols - 1), "D9D9D9")
+        cell_text(t.cell(1, cols - 1), f"      / {exam_total(exam):g}", lang, 10, True)
+    spacer(doc, 8)
+    add_par(doc, L["luck"], lang, "center", True, 12)
+    add_images_annex(doc, lang, images)
+    return finish(doc)
+
+
+def create_answer_key_doc(exam, lang, m):
+    L = LABELS[lang]
+    doc = new_doc()
+    exam_header(doc, lang, m, f" — {L['key']}")
+
+    add_par(doc, L["spec"], lang, "center", True, 12, after=4)
+    t = make_table(doc, 1, [0.9, PAGE_W - 3.3, 1.4, 1.0], lang)
+    for i, name in enumerate([L["qn"], L["obj"], L["level"], L["points"]]):
+        cell_text(t.rows[0].cells[i], name, lang, 10, True)
+        shade(t.rows[0].cells[i], "F2F2F2")
+    for n, (_, q) in enumerate(all_questions(exam), 1):
+        cells = t.add_row().cells
+        for i, w in enumerate([0.9, PAGE_W - 3.3, 1.4, 1.0]):
+            cells[i].width = Inches(w)
+        cell_text(cells[0], str(n), lang, 10)
+        cell_text(cells[1], q["objective"], lang, 10, False, "start")
+        cell_text(cells[2], q["level"], lang, 10)
+        cell_text(cells[3], f"{q['points']:g}", lang, 10)
+    spacer(doc, 10)
+
+    add_par(doc, L["secret"], lang, "center", True, 12, after=2)
+    add_par(doc, L["mark_rules"], lang, "center", False, 10, after=8)
+
+    n = 0
+    for part in exam["parts"]:
+        ptot = round(sum(q["points"] for q in part["questions"]), 2)
+        ht = make_table(doc, 1, [PAGE_W], lang)
+        shade(ht.cell(0, 0))
+        cell_text(ht.cell(0, 0), f"{part['title']}   ({ptot:g} {L['pts']})", lang, 12, True, "start")
+        spacer(doc, 6)
+        for q in part["questions"]:
+            n += 1
+            box = make_table(doc, 2, [PAGE_W - 1.15, 1.15], lang)
+            add_markdown(box.cell(0, 0), f"**{n}.** {q['text']}", lang, 11, width=PAGE_W - 1.4)
+            png = chart_png(q.get("chart"), lang)
+            if png:
+                add_figure(box.cell(0, 0), png, 4.0)
+            cell_text(box.cell(0, 1), f"{q['points']:g}\n{L['pts']}", lang, 12, True)
+            shade(box.cell(0, 1), "F2F2F2")
+            box.rows[1].cells[0].merge(box.rows[1].cells[1])
+            shade(box.cell(1, 0), "F7F1E8")
+            add_markdown(
+                box.cell(1, 0),
+                f"**{L['elements']}**\n\n{q.get('answer') or '—'}",
+                lang, 11, width=PAGE_W - 0.35,
+            )
+            spacer(doc, 8)
+    add_par(doc, f"{L['total']}: {exam_total(exam):g}", lang, "center", True, 13)
+    return finish(doc)
+
+
+def create_lesson_doc(data, lang, m, images=None):
+    L = LABELS[lang]
+    doc = new_doc()
+    t = make_table(doc, 2, [PAGE_W / 2, PAGE_W / 2], lang)
+    cell_text(t.cell(0, 0), f"{L['ministry']}\n{m['school']}", lang, 10, True)
+    cell_text(t.cell(0, 1), f"{L['prof']}: {m['teacher']}\n{L['subj']}: {m['subject']}\n{L['level_']}: {m['grade']}", lang, 10, True)
+    cell_text(t.cell(1, 0), f"{L['field']}: {data.get('field', '')}", lang, 11, True)
+    cell_text(t.cell(1, 1), f"{L['lesson']}: {data.get('title', '')}", lang, 11, True)
+    spacer(doc, 10)
+    for block in data.get("lesson_blocks", []):
+        ht = make_table(doc, 1, [PAGE_W], lang)
+        shade(ht.cell(0, 0), "F2F2F2")
+        cell_text(ht.cell(0, 0), block["heading"], lang, 13, True, "start")
+        add_markdown(doc, block["content"], lang, 12)
+        spacer(doc, 8)
+    add_images_annex(doc, lang, images)
+    return finish(doc)
+
+
+
+def create_grades_doc(rows, lang, m, class_name="", date_txt="", title="جدول النقط", show_note=False, stats=True):
+    """rows: list of dicts {name, score, max, comment}. جدول مؤطر بسيط جاهز للطباعة."""
+    doc = new_doc()
+    add_par(doc, title, lang, "center", True, 16, after=6)
+    info = [x for x in (
+        f"المعهد: {m['school']}" if m.get("school") else "",
+        f"الأستاذ(ة): {m['teacher']}" if m.get("teacher") else "",
+        f"المادة: {m['subject']}", f"المستوى: {m['grade']}",
+        f"القسم: {class_name}" if class_name else "",
+        f"التاريخ: {date_txt}" if date_txt else "") if x]
+    add_par(doc, "   |   ".join(info), lang, "center", False, 11, after=8)
+    heads = ["ر.ت", "الاسم واللقب", "العلامة"] + (["الملاحظة"] if show_note else [])
+    widths = ([0.6, 3.0, 1.2, 1.8] if show_note else [0.7, 4.3, 1.6])
+    t = make_table(doc, len(rows) + 1, widths, lang)
+    for i, h in enumerate(heads):
+        cell_text(t.rows[0].cells[i], h, lang, 11, True)
+        shade(t.rows[0].cells[i])
+    for n, r in enumerate(rows, 1):
+        sc = r.get("score")
+        mark = "" if sc in (None, "") else f"{sc:g}/{r['max']:g}"
+        vals = [str(n), r.get("name", ""), mark] + ([r.get("comment", "")] if show_note else [])
+        for i, v in enumerate(vals):
+            cell_text(t.rows[n].cells[i], v, lang, 10, False, "start" if i == 3 else "center")
+    if stats:
+        sc20 = [r["score"] / r["max"] * 20 for r in rows if r.get("score") not in (None, "") and r.get("max")]
+        if sc20:
+            spacer(doc, 8)
+            add_par(doc, f"المعدل /20: {sum(sc20) / len(sc20):.2f}   |   الأعلى: {max(sc20):.2f}   |   الأدنى: {min(sc20):.2f}", lang, "center", True, 11)
+    return finish(doc)
+
+
+def create_class_report_doc(results, lang, m, class_name="", exam_title="", date_txt=""):
+    """تقرير القسم: صفحة ملخص ثم صفحة لكل تلميذ (العلامة، الأخطاء، الملاحظة)."""
+    doc = new_doc()
+
+    def head(title):
+        add_par(doc, title, lang, "center", True, 15, after=4)
+        info = [x for x in (
+            f"المعهد: {m['school']}" if m.get("school") else "",
+            f"الأستاذ(ة): {m['teacher']}" if m.get("teacher") else "",
+            f"المادة: {m['subject']}", f"المستوى: {m['grade']}",
+            f"القسم: {class_name}" if class_name else "",
+            f"الامتحان: {exam_title}" if exam_title else "",
+            f"التاريخ: {date_txt}" if date_txt else "") if x]
+        add_par(doc, "   |   ".join(info), lang, "center", False, 10, after=8)
+
+    head("نتائج القسم")
+    widths = [0.55, 2.1, 0.85, 0.75, 2.35]
+    t = make_table(doc, len(results) + 1, widths, lang)
+    for i, h in enumerate(["ر.ت", "الاسم واللقب", "العلامة", "/20", "الملاحظة"]):
+        cell_text(t.rows[0].cells[i], h, lang, 11, True)
+        shade(t.rows[0].cells[i])
+    for n, r in enumerate(results, 1):
+        n20 = f"{r['score'] / r['max_score'] * 20:.2f}" if r["max_score"] else ""
+        vals = [str(n), r["student_name"], f"{r['score']:g}/{r['max_score']:g}", n20, r["comment"]]
+        for i, v in enumerate(vals):
+            cell_text(t.rows[n].cells[i], v, lang, 10, False, "start" if i == 4 else "center")
+    sc = [r["score"] / r["max_score"] * 20 for r in results if r["max_score"]]
+    if sc:
+        spacer(doc, 8)
+        add_par(doc, f"المعدل /20: {sum(sc) / len(sc):.2f}   |   الأعلى: {max(sc):.2f}   |   الأدنى: {min(sc):.2f}", lang, "center", True, 11)
+
+    for r in results:
+        doc.add_page_break()
+        head(f"ورقة التلميذ(ة): {r['student_name']}")
+        add_par(doc, f"العلامة: {r['score']:g} / {r['max_score']:g}", lang, "start", True, 14, after=6)
+        if r.get("strengths"):
+            add_par(doc, "نقاط القوة", lang, "start", True, 12, after=2)
+            for x in r["strengths"]:
+                add_par(doc, "• " + x, lang, "start", False, 11, after=1)
+        if r.get("questions"):
+            spacer(doc, 4)
+            add_par(doc, "العلامة حسب الأسئلة", lang, "start", True, 12, after=2)
+            qt = make_table(doc, len(r["questions"]) + 1, [0.9, 1.0, 1.0, 3.7], lang)
+            for i, h in enumerate(["السؤال", "العلامة", "من", "ملاحظة"]):
+                cell_text(qt.rows[0].cells[i], h, lang, 10, True)
+                shade(qt.rows[0].cells[i])
+            for k, q in enumerate(r["questions"], 1):
+                for i, v in enumerate([str(q["number"]), f"{q['score']:g}", f"{q['max_score']:g}", q["note"]]):
+                    cell_text(qt.rows[k].cells[i], v, lang, 10, False, "start" if i == 3 else "center")
+        if r.get("mistakes"):
+            spacer(doc, 4)
+            add_par(doc, "الأخطاء والتصويب", lang, "start", True, 12, after=2)
+            for mk in r["mistakes"]:
+                add_par(doc, f"• ({mk['category']}) {mk['description']}", lang, "start", False, 11, after=0)
+                add_par(doc, f"   التصويب: {mk['correction']}", lang, "start", False, 11, after=3)
+        spacer(doc, 4)
+        add_par(doc, "ملاحظة الأستاذ: " + r["comment"], lang, "start", False, 11)
+    return finish(doc)
+
+
+def docx_to_pdf(data):
+    """يحوّل Word إلى PDF إن كان LibreOffice متوفراً، وإلا يُرجع None."""
+    import shutil, subprocess, tempfile
+    exe = shutil.which("soffice") or shutil.which("libreoffice")
+    if not exe:
+        return None
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "r.docx")
+            open(src, "wb").write(data)
+            subprocess.run([exe, "--headless", "--convert-to", "pdf", "--outdir", d, src],
+                           check=True, timeout=120, capture_output=True)
+            return open(os.path.join(d, "r.pdf"), "rb").read()
+    except Exception:
+        log.exception("pdf convert")
+        return None
+
+# <<WORD-END>>
+
+# =====================================================================
+# قاعدة البيانات والحسابات
+# =====================================================================
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def database_url():
+    try:
+        if "DATABASE_URL" in st.secrets:
+            return str(st.secrets["DATABASE_URL"]).strip()
+    except Exception:
+        pass
+    return os.environ.get("DATABASE_URL", "").strip()
+
+
+def _pg_sql(sql):
+    """يترجم أوامر SQLite المستعملة إلى PostgreSQL."""
+    sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY").replace("BLOB", "BYTEA")
+    sql = sql.replace("chat_type TEXT)", "chat_type TEXT, seq BIGSERIAL)")
+    sql = sql.replace("ORDER BY rowid DESC", "ORDER BY seq DESC")
+    if sql.startswith("INSERT OR REPLACE INTO drafts"):
+        sql = ("INSERT INTO drafts VALUES (?,?,?) ON CONFLICT (chat_id) DO UPDATE "
+               "SET kind=EXCLUDED.kind, data=EXCLUDED.data")
+    if sql.startswith("INSERT OR REPLACE INTO grade_sets"):
+        sql = ("INSERT INTO grade_sets VALUES (?,?) ON CONFLICT (owner) DO UPDATE SET data=EXCLUDED.data")
+    return sql.replace("?", "%s")
+
+
+class PgConn:
+    """غلاف رفيع يجعل اتصال PostgreSQL يتصرف كاتصال sqlite المستعمل في التطبيق."""
+
+    def __init__(self, url):
+        import psycopg2
+        self.c = psycopg2.connect(url, connect_timeout=10)
+
+    def execute(self, sql, params=()):
+        cur = self.c.cursor()
+        cur.execute(_pg_sql(sql), params)
+        return cur
+
+    def cursor(self):
+        return self
+
+    def commit(self):
+        self.c.commit()
+
+    def close(self):
+        self.c.close()
+
+
+def using_pg():
+    return bool(database_url())
+
+
+def db():
+    if using_pg():
+        return PgConn(database_url())
+    return sqlite3.connect(DB_PATH)
+
+
+def init_db():
+    conn = db()
+    c = conn.cursor()
+    c.execute("""CREATE TABLE IF NOT EXISTS chats (id TEXT PRIMARY KEY, teacher TEXT, title TEXT, timestamp TEXT, chat_type TEXT)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id TEXT, role TEXT, content TEXT, image BLOB)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS accounts (email TEXT PRIMARY KEY, display_name TEXT, used INTEGER DEFAULT 0, created TEXT, profile TEXT)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS drafts (chat_id TEXT PRIMARY KEY, kind TEXT, data TEXT)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS grade_sets (owner TEXT PRIMARY KEY, data TEXT)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, owner TEXT, email TEXT, display TEXT, lesson_chat TEXT, exam_chat TEXT, created TEXT)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS events (ts TEXT, owner TEXT, kind TEXT, model TEXT, ok INTEGER, ms INTEGER, tokens INTEGER, err TEXT)""")
+    if not using_pg():
+        try:
+            c.execute("ALTER TABLE accounts ADD COLUMN profile TEXT")
+        except sqlite3.OperationalError:
+            pass
+    conn.commit()
+    conn.close()
+
+
+def save_grade_set(owner, data):
+    conn = db()
+    conn.execute("INSERT OR REPLACE INTO grade_sets VALUES (?,?)", (owner, json.dumps(data, ensure_ascii=False)))
+    conn.commit()
+    conn.close()
+
+
+def load_grade_set(owner):
+    conn = db()
+    row = conn.execute("SELECT data FROM grade_sets WHERE owner=?", (owner,)).fetchone()
+    conn.close()
+    return json.loads(row[0]) if row and row[0] else None
+
+
+def get_or_create_account(email):
+    conn = db()
+    row = conn.execute("SELECT display_name FROM accounts WHERE email=?", (email,)).fetchone()
+    if row:
+        conn.close()
+        return row[0]
+    display = email.split("@")[0]
+    conn.execute("INSERT INTO accounts (email, display_name, used, created) VALUES (?,?,0,?)",
+                 (email, display, datetime.now().strftime("%d/%m/%Y")))
+    conn.commit()
+    conn.close()
+    return display
+
+
+def get_profile(email):
+    conn = db()
+    row = conn.execute("SELECT profile FROM accounts WHERE email=?", (email,)).fetchone()
+    conn.close()
+    try:
+        return json.loads(row[0]) if row and row[0] else {}
+    except ValueError:
+        return {}
+
+
+def save_profile(email, data):
+    conn = db()
+    conn.execute("UPDATE accounts SET profile=? WHERE email=?", (json.dumps(data, ensure_ascii=False), email))
+    conn.commit()
+    conn.close()
+
+
+def get_used(email):
+    conn = db()
+    row = conn.execute("SELECT used FROM accounts WHERE email=?", (email,)).fetchone()
+    conn.close()
+    return row[0] if row else 0
+
+
+def add_used(email, n):
+    conn = db()
+    conn.execute("UPDATE accounts SET used = used + ? WHERE email=?", (n, email))
+    conn.commit()
+    conn.close()
+
+
+def ensure_chat(chat_id, owner, kind):
+    conn = db()
+    if not conn.execute("SELECT 1 FROM chats WHERE id=?", (chat_id,)).fetchone():
+        default = "جذاذة جديدة" if kind == "lesson" else "امتحان جديد"
+        conn.execute("INSERT INTO chats VALUES (?,?,?,?,?)", (chat_id, owner, default, datetime.now().strftime("%d/%m %H:%M"), kind))
+        conn.commit()
+    conn.close()
+
+
+def maybe_set_title(chat_id, text):
+    if not text:
+        return
+    conn = db()
+    row = conn.execute("SELECT title FROM chats WHERE id=?", (chat_id,)).fetchone()
+    if row and row[0] in ("جذاذة جديدة", "امتحان جديد", "درس جديد", "فرض جديد"):
+        conn.execute("UPDATE chats SET title=? WHERE id=?", (text.strip().replace("\n", " ")[:35], chat_id))
+        conn.commit()
+    conn.close()
+
+
+def save_message(chat_id, role, content, image=None):
+    conn = db()
+    conn.execute("INSERT INTO messages (chat_id, role, content, image) VALUES (?,?,?,?)", (chat_id, role, content, image))
+    conn.commit()
+    conn.close()
+
+
+def load_chat_history(chat_id):
+    conn = db()
+    rows = conn.execute("SELECT role, content, image FROM messages WHERE chat_id=? ORDER BY id ASC", (chat_id,)).fetchall()
+    conn.close()
+    out = []
+    for role, content, image in rows:
+        # صور إضافية بلا نص تُدمج مع الرسالة السابقة
+        if image is not None:
+            image = bytes(image)
+        if role == "user" and not content and image and out and out[-1]["role"] == "user":
+            out[-1]["images"].append(image)
+            continue
+        image = bytes(image) if image is not None else None
+        out.append({"role": role, "content": content or "", "images": [image] if image else []})
+    return out
+
+
+def save_draft(chat_id, kind, data):
+    conn = db()
+    conn.execute("INSERT OR REPLACE INTO drafts VALUES (?,?,?)", (chat_id, kind, json.dumps(data, ensure_ascii=False)))
+    conn.commit()
+    conn.close()
+
+
+def load_draft(chat_id):
+    conn = db()
+    row = conn.execute("SELECT data FROM drafts WHERE chat_id=?", (chat_id,)).fetchone()
+    conn.close()
+    try:
+        return json.loads(row[0]) if row else None
+    except ValueError:
+        return None
+
+
+def get_all_chats(owner):
+    conn = db()
+    rows = conn.execute("SELECT id, title, timestamp, chat_type FROM chats WHERE teacher=? ORDER BY rowid DESC", (owner,)).fetchall()
+    conn.close()
+    return rows
+
+
+def delete_chat(chat_id):
+    conn = db()
+    conn.execute("DELETE FROM messages WHERE chat_id=?", (chat_id,))
+    conn.execute("DELETE FROM drafts WHERE chat_id=?", (chat_id,))
+    conn.execute("DELETE FROM chats WHERE id=?", (chat_id,))
+    conn.commit()
+    conn.close()
+
+
+def delete_account_data(email):
+    conn = db()
+    ids = [r[0] for r in conn.execute("SELECT id FROM chats WHERE teacher=?", (email,)).fetchall()]
+    for cid in ids:
+        conn.execute("DELETE FROM messages WHERE chat_id=?", (cid,))
+        conn.execute("DELETE FROM drafts WHERE chat_id=?", (cid,))
+    conn.execute("DELETE FROM chats WHERE teacher=?", (email,))
+    conn.execute("DELETE FROM grade_sets WHERE owner=?", (email,))
+    conn.execute("DELETE FROM accounts WHERE email=?", (email,))
+    conn.execute("DELETE FROM sessions WHERE owner=?", (email,))
+    conn.commit()
+    conn.close()
+
+
+def session_create(user):
+    tok = uuid.uuid4().hex + uuid.uuid4().hex[:8]
+    try:
+        conn = db()
+        conn.execute("INSERT INTO sessions VALUES (?,?,?,?,?,?,?)",
+                     (tok, user["owner"], user.get("email") or "", user.get("display") or "", "", "", datetime.now().isoformat(timespec="seconds")))
+        conn.commit()
+        conn.close()
+    except Exception:
+        log.exception("session_create")
+    return tok
+
+
+def session_get(tok):
+    try:
+        conn = db()
+        row = conn.execute("SELECT owner, email, display, lesson_chat, exam_chat FROM sessions WHERE token=?", (tok,)).fetchone()
+        conn.close()
+        return row
+    except Exception:
+        log.exception("session_get")
+        return None
+
+
+def session_save_chats(tok, lesson, exam):
+    try:
+        conn = db()
+        conn.execute("UPDATE sessions SET lesson_chat=?, exam_chat=? WHERE token=?", (lesson, exam, tok))
+        conn.commit()
+        conn.close()
+    except Exception:
+        log.exception("session_save_chats")
+
+
+def session_drop(tok):
+    try:
+        conn = db()
+        conn.execute("DELETE FROM sessions WHERE token=?", (tok,))
+        conn.commit()
+        conn.close()
+    except Exception:
+        log.exception("session_drop")
+
+
+def log_event(kind, model, ok, ms, tokens=0, err=""):
+    """يسجّل نداءً واحداً (بلا أي محتوى: لا دروس ولا أسماء تلاميذ)، ولا يعطّل التطبيق أبداً إن فشل."""
+    try:
+        import hashlib
+        _u = st.session_state.get("user") or {}
+        owner = hashlib.md5((_u.get("email") or "guest").encode()).hexdigest()[:8]
+        conn = db()
+        conn.execute("INSERT INTO events VALUES (?,?,?,?,?,?,?,?)",
+                     (datetime.now().isoformat(timespec="seconds"), owner, kind, model, int(ok), int(ms), int(tokens or 0), str(err)[:200]))
+        conn.commit()
+        conn.close()
+    except Exception:
+        log.exception("log_event")
+
+
+def events_summary():
+    conn = db()
+    rows = conn.execute("SELECT owner, kind, ok, tokens, ts, err FROM events").fetchall()
+    conn.close()
+    return rows
+
+
+def admin_stats():
+    conn = db()
+    accs = conn.execute("SELECT email, used, created FROM accounts ORDER BY created DESC").fetchall()
+    n_chats = conn.execute("SELECT COUNT(*) FROM chats").fetchone()[0]
+    conn.close()
+    return accs, n_chats
+
+
+def friendly_error(e):
+    msg = str(e)
+    if "الخدمة غير متاحة" in msg:
+        return msg
+    low = msg.lower()
+    if "rate" in low or "429" in low or "quota" in low:
+        return "الخدمة مشغولة حالياً. انتظر دقيقة ثم أعد المحاولة."
+    if "timeout" in low or "connection" in low:
+        return "تعذّر الاتصال بالخدمة. تحقق من الإنترنت وأعد المحاولة."
+    return "حدث خطأ غير متوقع. أعد المحاولة، وإن تكرر فراسل الدعم."
+
+
+if not st.session_state.get("_db_ready"):
+    init_db()
+    st.session_state["_db_ready"] = True
+
+# =====================================================================
+# المفتاح وعميل OpenAI
+# =====================================================================
+def configured_key():
+    try:
+        if "OPENAI_API_KEY" in st.secrets:
+            return st.secrets["OPENAI_API_KEY"]
+    except Exception:
+        pass
+    return os.environ.get("OPENAI_API_KEY", "")
+
+
+def get_client():
+    key = configured_key()
+    if not key:
+        log.error("OPENAI_API_KEY غير مضبوط في إعدادات الخادم")
+        raise RuntimeError("الخدمة غير متاحة مؤقتاً. يرجى المحاولة لاحقاً أو التواصل مع المشرف.")
+    return OpenAI(api_key=key)
+
+
+def _setting(name, default):
+    try:
+        if name in st.secrets:
+            return str(st.secrets[name])
+    except Exception:
+        pass
+    return os.environ.get(name, default)
+
+
+def model_for(kind):
+    if kind == "vision":
+        return _setting("OPENAI_VISION_MODEL", DEFAULT_VISION_MODEL)
+    return _setting("OPENAI_MODEL", DEFAULT_MODEL)
+
+
+def _is_legacy(model):
+    return model.startswith(("gpt-4", "gpt-3"))
+
+
+def _params(model, temperature, effort, max_out):
+    """نماذج الاستدلال الحديثة لا تقبل temperature وتقبل reasoning_effort؛ والقديمة العكس."""
+    kw = {}
+    if _is_legacy(model):
+        if temperature is not None:
+            kw["temperature"] = temperature
+        if max_out:
+            kw["max_completion_tokens"] = max_out
+    elif effort:
+        kw["reasoning_effort"] = effort
+    return kw
+
+
+def _model_unavailable(e):
+    msg = str(e).lower()
+    return "model" in msg and any(k in msg for k in ("does not exist", "not found", "access", "not supported", "unsupported", "invalid", "unknown"))
+
+
+def llm(kind, messages, temperature=None, effort="medium", max_out=None, response_format=None):
+    """نداء موحّد لـ OpenAI مع رجوع تلقائي إلى gpt-4o إن لم يتوفر النموذج الجديد."""
+    client = get_client()
+    models = [model_for(kind)]
+    if models[0] != FALLBACK_MODEL:
+        models.append(FALLBACK_MODEL)
+    for m in models:
+        kw = _params(m, temperature, effort, max_out)
+        import time as _t
+        _t0 = _t.time()
+        try:
+            if response_format is not None:
+                _r = client.beta.chat.completions.parse(model=m, messages=messages, response_format=response_format, **kw)
+            else:
+                _r = client.chat.completions.create(model=m, messages=messages, **kw)
+            log_event(kind, m, True, (_t.time() - _t0) * 1000, getattr(getattr(_r, "usage", None), "total_tokens", 0))
+            return _r
+        except Exception as e:
+            log_event(kind, m, False, (_t.time() - _t0) * 1000, 0, e)
+            if m != models[-1] and _model_unavailable(e):
+                log.warning("النموذج %s غير متاح (%s). نجرّب %s", m, e, models[-1])
+                continue
+            raise
+
+
+def parse_structured(messages, model_cls, temperature=0.3, kind="text", effort="medium"):
+    resp = llm(kind, messages, temperature, effort, response_format=model_cls)
+    msg = resp.choices[0].message
+    if msg.parsed is None:
+        raise RuntimeError(msg.refusal or "تعذر على النموذج إنتاج نتيجة منظمة. أعد المحاولة.")
+    return msg.parsed
+
+
+# =====================================================================
+# الصور
+# =====================================================================
+def shrink(b, max_side=1800):
+    try:
+        from PIL import Image, ImageOps
+
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(b))).convert("RGB")
+        im.thumbnail((max_side, max_side))
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=85)
+        return out.getvalue()
+    except Exception:
+        return b
+
+
+def data_url(b):
+    mime = "image/png" if b[:4] == b"\x89PNG" else "image/jpeg"
+    return f"data:{mime};base64,{base64.b64encode(b).decode()}"
+
+
+def looks_like_refusal(text):
+    t = (text or "").strip()
+    return len(t) < 120 and bool(re.search(r"(لا أستطيع|آسف|عذراً|sorry|can't|cannot|unable)", t, re.I))
+
+
+def doc_to_text(name, data, limit=15000):
+    """يستخرج نص ملف Word/Excel/CSV/TXT/PDF. يُرجع "" إن لم يجد نصاً."""
+    ext = name.lower().rsplit(".", 1)[-1]
+    out = ""
+    try:
+        if ext == "docx":
+            d = Document(io.BytesIO(data))
+            parts = [p.text for p in d.paragraphs if p.text.strip()]
+            for t in d.tables:
+                for row in t.rows:
+                    parts.append(" | ".join(c.text.strip() for c in row.cells))
+            out = "\n".join(parts)
+        elif ext in ("xlsx", "xls"):
+            sheets = pd.read_excel(io.BytesIO(data), sheet_name=None, header=None)
+            out = "\n\n".join(f"[ورقة: {n}]\n" + df.fillna("").astype(str).apply(" | ".join, axis=1).str.cat(sep="\n")
+                               for n, df in sheets.items())
+        elif ext == "csv":
+            out = pd.read_csv(io.BytesIO(data), header=None).fillna("").astype(str).apply(" | ".join, axis=1).str.cat(sep="\n")
+        elif ext == "txt":
+            out = data.decode("utf-8", errors="ignore")
+        elif ext == "pdf":
+            from pypdf import PdfReader
+            out = "\n".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(data)).pages)
+        elif ext == "pptx":
+            from pptx import Presentation
+            parts = []
+            for sl in Presentation(io.BytesIO(data)).slides:
+                for sh in sl.shapes:
+                    if getattr(sh, "has_text_frame", False) and sh.text_frame.text.strip():
+                        parts.append(sh.text_frame.text)
+            out = "\n".join(parts)
+    except Exception:
+        log.exception("doc_to_text %s", name)
+        return ""
+    return out.strip()[:limit]
+
+
+class UpFile:
+    """ملف مرفوع بعد تصحيح اسمه/امتداده حسب محتواه الحقيقي (واتساب وDrive كثيراً ما يحذفان الامتداد)."""
+
+    def __init__(self, name, data):
+        self.name, self._b, self.size = name, data, len(data)
+
+    def getvalue(self):
+        return self._b
+
+
+def sniff_ext(data, fallback=""):
+    h = data[:8]
+    if h.startswith(b"%PDF"):
+        return "pdf"
+    if h.startswith(b"\x89PNG"):
+        return "png"
+    if h.startswith(b"\xff\xd8"):
+        return "jpg"
+    if h.startswith(b"PK"):
+        try:
+            import zipfile
+            names = zipfile.ZipFile(io.BytesIO(data)).namelist()
+            if any(n.startswith("word/") for n in names):
+                return "docx"
+            if any(n.startswith("xl/") for n in names):
+                return "xlsx"
+            if any(n.startswith("ppt/") for n in names):
+                return "pptx"
+        except Exception:
+            pass
+    if h.startswith(b"\xd0\xcf\x11\xe0"):
+        return "xls"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    if h.startswith(b"GIF8"):
+        return "gif"
+    if h.startswith(b"BM"):
+        return "bmp"
+    return fallback
+
+
+def coerce_image(data):
+    """يحوّل أي صورة يفتحها الجهاز (حتى بلا امتداد، أو webp) إلى JPEG."""
+    try:
+        from PIL import Image, ImageOps
+
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+        if im.mode != "RGB":
+            im = im.convert("RGB")
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=90)
+        return out.getvalue()
+    except Exception:
+        return None
+
+
+def norm_files(x, allowed):
+    """يقبل أي ملف من الجهاز ثم يتحقق منه بمحتواه؛ يُرجع نفس الشكل (قائمة أو ملف واحد أو None)."""
+    single = not isinstance(x, (list, tuple))
+    items = [] if x is None else ([x] if single else list(x))
+    out = []
+    for f in items:
+        try:
+            data = f.getvalue()
+        except Exception:
+            continue
+        if not data:
+            continue
+        base = f.name.rsplit(".", 1)[0] if "." in f.name else f.name
+        old = f.name.rsplit(".", 1)[-1].lower() if "." in f.name else ""
+        ext = sniff_ext(data, old if old in allowed else "")
+        if ext == "jpg" and "jpeg" in allowed and "jpg" not in allowed:
+            ext = "jpeg"
+        if ext in ("webp", "gif", "bmp", "jpeg") or ext not in allowed:
+            img = coerce_image(data)
+            if img and any(t in allowed for t in ("jpg", "jpeg", "png")):
+                out.append(UpFile(f"{base}.jpg", img))
+                continue
+        if ext not in allowed:
+            st.warning(f"الملف «{f.name}» من نوع غير مدعوم. المدعوم: " + "، ".join(allowed))
+            continue
+        out.append(UpFile(f"{base}.{ext}" if ext else base, data))
+    if single:
+        return out[0] if out else None
+    return out
+
+
+def _digest(data):
+    return hashlib.sha1(data).hexdigest()[:12]
+
+
+def sources_box(key, *, multiple=True, allowed=None, camera=True,
+                camera_label="📸 افتح الكاميرا وصوّر الآن",
+                file_label="📁 أو اختر من الصور والملفات"):
+    """كاميرا تفتح مباشرة، ثم أي صورة أو ملف من الجهاز. الصور تُجمع حتى لو التقطت واحدة بعد أخرى."""
+    allowed = allowed or (IMG_TYPES + DOC_TYPES)
+    bag = st.session_state.setdefault(f"_shots_{key}", [])
+    dismissed = st.session_state.setdefault(f"_shot_dismiss_{key}", set())
+    if camera:
+        cam = st.camera_input(camera_label, key=f"{key}_cam")
+        if cam is not None:
+            raw = cam.getvalue()
+            sid = _digest(raw)
+            if raw and sid not in dismissed and sid not in {x[0] for x in bag}:
+                bag.append((sid, f"صورة_{len(bag) + 1}.jpg", coerce_image(raw) or raw))
+    up = st.file_uploader(file_label, accept_multiple_files=multiple, key=f"{key}_up")
+    uploaded = norm_files(list(up) if up else [], allowed)
+    if bag:
+        st.caption(f"صور الكاميرا الجاهزة: {len(bag)}. لالتقاط صفحة أخرى اضغط ✕ على الكاميرا ثم صوّر من جديد.")
+        cols = st.columns(min(len(bag), 4))
+        for i, (sid, name, data) in enumerate(list(bag)):
+            col = cols[i % len(cols)]
+            col.image(data, caption=name, use_container_width=True)
+            if col.button("حذف", key=f"{key}_del_{sid}"):
+                dismissed.add(sid)
+                st.session_state[f"_shots_{key}"] = [x for x in bag if x[0] != sid]
+                st.rerun()
+    return [UpFile(name, data) for _, name, data in bag] + list(uploaded or [])
+
+
+def is_image_name(name):
+    return name.lower().rsplit(".", 1)[-1] in IMG_TYPES
+
+
+class PageImg:
+    """صفحة صورة مأخوذة من ملف PDF، بنفس واجهة الملف المرفوع."""
+
+    def __init__(self, name, data):
+        self.name, self._b = name, data
+
+    def getvalue(self):
+        return self._b
+
+
+def pdf_pages_png(data, max_pages=8):
+    """يحوّل صفحات PDF إلى صور PNG (يحتاج مكتبة pymupdf)."""
+    try:
+        import fitz
+        out = []
+        with fitz.open(stream=data, filetype="pdf") as d:
+            for i, pg in enumerate(d):
+                if i >= max_pages:
+                    break
+                out.append(pg.get_pixmap(dpi=130).tobytes("png"))
+        return out
+    except Exception:
+        log.exception("pdf render")
+        return []
+
+
+def expand_pages(files):
+    """يحوّل أي PDF في القائمة إلى صفحات صور، ويُبقي الصور كما هي."""
+    out = []
+    for f in files:
+        if f.name.lower().endswith(".pdf"):
+            for k, b in enumerate(pdf_pages_png(f.getvalue()), 1):
+                out.append(PageImg(f"{f.name} (ص{k})", b))
+        else:
+            out.append(f)
+    return out
+
+
+def read_any(name, data):
+    """يقرأ نص أي ملف: صورة (OCR) أو Word/Excel/PowerPoint/PDF (وPDF الممسوح ضوئياً عبر OCR)."""
+    if is_image_name(name):
+        return (ocr_image(shrink(data)) or "").strip()
+    t = doc_to_text(name, data)
+    if not t and name.lower().endswith(".pdf"):
+        parts = [ocr_image(shrink(b)) or "" for b in pdf_pages_png(data, 6)]
+        t = "\n".join(x for x in parts if x).strip()
+    return t
+
+
+def ocr_image(b):
+    r = llm(
+        "vision", temperature=0, effort="low", max_out=3000,
+        messages=[
+            {"role": "system", "content": "أنت أداة نسخ نصوص (OCR). الصور التي تصلك صفحات تعليمية (دروس، تمارين، امتحانات) يرفعها أستاذ. "
+                                          "انسخ كل النص المكتوب بدقة وبلغته الأصلية وبنفس ترتيبه، بما فيه الكتابة اليدوية. "
+                                          "صِف الرسوم والجداول والخرائط بإيجاز بين أقواس مربعة. لا تضف أي تعليق أو شرح."},
+            {"role": "user", "content": [{"type": "text", "text": "انسخ النص الموجود في هذه الصفحة."},
+                                         {"type": "image_url", "image_url": {"url": data_url(b)}}]},
+        ],
+    )
+    return r.choices[0].message.content or ""
+
+
+def extract_style(images, kind_label, texts=()):
+    parts = [{"type": "text", "text": f"هذه صور لـ{kind_label} كتبها أستاذ. حلّل بنيتها وأسلوبها واكتب تعليمات موجزة بصيغة الأمر "
+                                      "يستطيع مساعد آخر اتباعها ليكتب وثائق جديدة بنفس الطريقة: ترتيب الأقسام وعناوينها، نوع الأسئلة والأنشطة، "
+                                      "توزيع النقاط، الصياغة والمصطلحات واللغة. لا تنقل محتوى الدرس نفسه، فقط الطريقة. في حدود 12 سطراً."}]
+    for t in texts:
+        parts.append({"type": "text", "text": "نص ملف مرفق:\n" + t})
+    for b in images:
+        parts.append({"type": "image_url", "image_url": {"url": data_url(shrink(b))}})
+    r = llm("vision", [{"role": "user", "content": parts}], temperature=0.2, effort="low", max_out=1200)
+    return r.choices[0].message.content or ""
+
+
+# =====================================================================
+# المحاولات (معطّلة حالياً)
+# =====================================================================
+def credits_left():
+    u = st.session_state.user
+    if u["email"]:
+        return max(MEMBER_FREE - get_used(u["email"]), 0)
+    return max(GUEST_FREE - st.session_state.get("guest_used", 0), 0)
+
+
+def require_credit(n=1):
+    if not LIMITS_ENABLED:
+        return True
+    u = st.session_state.user
+    if credits_left() < n:
+        st.warning("انتهت المحاولات المجانية. للاستمرار سجّل ببريدك أو فعّل الاشتراك.")
+        return False
+    if u["email"]:
+        add_used(u["email"], n)
+    else:
+        st.session_state.guest_used = st.session_state.get("guest_used", 0) + n
+    return True
+
+
+# =====================================================================
+# ملف الأستاذ
+# =====================================================================
+GRADES_SECONDARY = ["السابعة أساسي", "الثامنة أساسي", "التاسعة أساسي", "الأولى ثانوي", "الثانية ثانوي", "الثالثة ثانوي", "البكالوريا"]
+NO_SECTION_GRADES = ["السابعة أساسي", "الثامنة أساسي", "التاسعة أساسي"]
+SECTION_NONE = "— بدون —"
+SECTIONS = [SECTION_NONE, "جذع مشترك", "آداب", "رياضيات", "علوم تجريبية", "علوم الإعلامية", "تقنية", "اقتصاد وتصرف", "رياضة"]
+
+PRESET_NONE = "— بدون —"
+PRESETS = {
+    "الرياضيات والعلوم والفيزياء": {
+        "lesson": "أبدأ بنشاط اكتشاف أو مسألة انطلاق، ثم التعريفات والخاصيات (ألخّصها في جدول)، ثم البراهين خطوة بخطوة، ثم أمثلة محلولة، ثم تمارين تطبيقية متدرجة الصعوبة. أكتب الرموز بوضوح (x²، √، π).",
+        "exam": "تمارين مستقلة متدرجة الصعوبة، في كل تمرين أسئلة فرعية بنقاطها، وتمرين أو مسألة إدماجية في الأخير. أكتب المعطيات بوضوح، وأدرج جدولاً أو مبياناً عندما يحتاجه السؤال.",
+    },
+    "التاريخ والجغرافيا": {
+        "lesson": "أبدأ بإشكالية، ثم سندات ووثائق (نص تاريخي، خريطة، جدول إحصائي)، ثم تحليل، ثم استنتاج. أذكر التواريخ والأسماء بدقة، وألخّص المقارنات في جداول.",
+        "exam": "جزء للمعرفة (تواريخ ومفاهيم)، وجزء لتحليل وثيقة (سند ثم تعليمات)، وجزء للإنتاج الكتابي (فقرة أو تركيب).",
+    },
+    "التربية المدنية والإسلامية": {
+        "lesson": "مدار الاهتمام، ثم وضعية انطلاق، ثم سند، ثم تعليمة وأنشطة، ثم خلاصة، ثم تقييم.",
+        "exam": "جزء للمعرفة، وجزء للتطبيق على سند، ووضعية إدماجية في الأخير.",
+    },
+    "الفلسفة": {
+        "lesson": "أبدأ بالإشكالية وطرح المشكل، ثم محاولة الحل: موقف أول ونقده، موقف ثانٍ ونقده، ثم التركيب والخاتمة. أستشهد بأقوال الفلاسفة بين قوسين.",
+        "exam": "تحليل نص فلسفي أو معالجة إشكالية: فهم، وتحليل، ومناقشة، وموقف شخصي معلَّل.",
+    },
+    "اللغات (عربية، فرنسية، إنجليزية)": {
+        "lesson": "نص اعتماد، ثم ملاحظة، ثم شرح وتحليل (مفردات وصور بيانية)، ثم قواعد أو بلاغة (ألخّصها في جدول)، ثم تعبير وإنتاج.",
+        "exam": "جزء لفهم النص، وجزء للقواعد والصرف والبلاغة، وجزء للإنتاج الكتابي.",
+    },
+    "الاقتصاد والتصرف": {
+        "lesson": "المفاهيم، ثم القوانين والعلاقات، ثم جداول تحليلية، ثم دراسة حالة رقمية، ثم تطبيق عددي.",
+        "exam": "جزء للمفاهيم، وجزء للتطبيق العددي (بجداول ومعطيات)، ودراسة حالة في الأخير.",
+    },
+    "الإعلامية والتكنولوجيا": {
+        "lesson": "أبدأ بوضعية مشكل، ثم المفاهيم والتعريفات، ثم أمثلة وخوارزميات أو مخططات، ثم تمارين تطبيقية.",
+        "exam": "جزء للمعرفة، وتمارين تطبيقية متدرجة (برمجة أو مخططات أو جداول)، ووضعية إدماجية.",
+    },
+}
+
+PROFILE_DEFAULTS = {
+    "name": "", "school": "المعهد الثانوي", "cycle": "إعدادي وثانوي", "grade": "السابعة أساسي", "section": SECTION_NONE,
+    "subject": "", "language": "العربية", "creativity": 0.7,
+    "method_lesson": "", "method_exam": "", "method_grading": "", "notes": "",
+    "doc_design": "رسمي مؤطر",
+}
+
+
+SUBJECT_CHOICES = ["— اختر —", "التربية المدنية", "التربية الإسلامية", "اللغة العربية", "اللغة الفرنسية", "اللغة الإنجليزية",
+                   "الرياضيات", "علوم الحياة والأرض", "الفيزياء", "التاريخ", "الجغرافيا", "الفلسفة", "الإعلامية",
+                   "التكنولوجيا", "الاقتصاد", "التصرف", "التربية التشكيلية", "التربية الموسيقية", "التربية البدنية"]
+
+
+def pick_subject():
+    v = st.session_state.get("subj_pick")
+    if v and v != SUBJECT_CHOICES[0]:
+        st.session_state["pf_subject"] = v
+
+
+def prof(k):
+    return st.session_state.get(f"pf_{k}", PROFILE_DEFAULTS[k])
+
+
+def grade_label():
+    g, sec = prof("grade"), prof("section")
+    if g in NO_SECTION_GRADES or sec in ("", SECTION_NONE):
+        return g
+    return f"{g} {sec}"
+
+
+def init_profile_state():
+    if st.session_state.get("pf_init"):
+        return
+    u = st.session_state.user
+    saved = get_profile(u["email"]) if u["email"] else {}
+    for k, default in PROFILE_DEFAULTS.items():
+        v = saved.get(k, default)
+        if k == "name" and not v:
+            v = u["display"] if u["email"] else ""
+        st.session_state.setdefault(f"pf_{k}", v)
+    st.session_state.pf_init = True
+
+
+def doc_meta():
+    return {
+        "school": prof("school"), "teacher": prof("name") or st.session_state.user["display"],
+        "subject": prof("subject") or "........", "grade": grade_label(),
+    }
+
+
+def safe_name(s):
+    return re.sub(r"[^\w\-]+", "_", s, flags=re.UNICODE).strip("_") or "file"
+
+
+# =====================================================================
+# الـ prompts (تُبنى من ملف الأستاذ)
+# =====================================================================
+def method_text(kind):
+    method = prof(f"method_{kind}").strip()
+    notes = prof("notes").strip()
+    out = method or "لم يحدد الأستاذ طريقة بعد: اقترح هيكلاً بسيطاً مناسباً لمادته وأخبره به ليعدّله."
+    if notes:
+        out += f"\nملاحظات خاصة: {notes}"
+    return out
+
+
+def lesson_system():
+    draft = st.session_state.get("draft_lesson")
+    return f"""أنت مساعد تربوي يعمل مع أستاذ(ة) {prof('name') or 'الأستاذ'} في مادة {prof('subject') or '(غير محددة)'} لمستوى {grade_label()} (المنهج التونسي). لغة المحتوى: {prof('language')}.
+
+طريقة الأستاذ في التحضير:
+{method_text('lesson')}
+
+مهمتك: تحاور الأستاذ ثم تبني «مسودة جذاذة» منظمة: عنوان الدرس، مدار الاهتمام (أو المحور)، وكتل (عنوان فرعي + محتوى فعلي).
+
+القواعد:
+1. اكتب المحتوى الفعلي مباشرة (نصوص، أسئلة، أنشطة، أمثلة)، ولا تكتب أبداً «يقوم المعلم بـ» أو «يطرح الأستاذ».
+2. إن أعطاك الأستاذ عنوان الدرس، ابنِ المسودة من المنهاج المناسب لمادته ومستواه، واطلب منه مراجعتها. إن رفع صفحات أو نصاً فالتزم بما فيها ولا تنقل منه ما ليس في المصدر. إن نقص عنوان الدرس فاسأله في reply وأعد draft = null.
+   ابنِ الجذاذة على هذا القالب ما لم يطلب الأستاذ غير ذلك: الأهداف، التمهيد، الأنشطة، التقويم، الزمن، الموارد. كل عنصر كتلة مستقلة بعنوان واضح.
+3. عند أي طلب تعديل (أضف/احذف/غيّر/اختصر) عدّل المسودة الحالية وأعدها كاملة في draft.
+4. اجعل المستوى مناسباً لتلاميذ {grade_label()}.
+5. تحقق داخلياً من دقة المعلومات قبل الإجابة، ولا تكتب هذه المراجعة.
+6. في reply جملة أو جملتان فقط: ما فعلته أو ما تحتاجه. لا تكرر المسودة في reply.
+7. التنسيق داخل content: استعمل **العريض** والقوائم (- عنصر) والعناوين (# عنوان)، وجداول Markdown (| عمود | عمود |) عند الحاجة لتلخيص خاصيات أو مقارنات. كل ذلك يظهر منسقاً في Word.
+
+المسودة الحالية:
+{json.dumps(draft, ensure_ascii=False) if draft else 'لا توجد بعد.'}"""
+
+
+def exam_system(exam_title, total):
+    draft = st.session_state.get("draft_exam")
+    return f"""أنت مساعد تربوي يعمل مع أستاذ(ة) {prof('name') or 'الأستاذ'} (مادة {prof('subject') or '(غير محددة)'}، مستوى {grade_label()}، المنهج التونسي) لبناء «{exam_title}» بلغة {prof('language')}.
+
+طريقة الأستاذ في الامتحانات:
+{method_text('exam')}
+
+مهمتك: تحاور الأستاذ ثم تبني مسودة امتحان قابلة للتعديل. أجزاء الامتحان (عددها وعناوينها وتوزيع نقاطها) يحددها الأستاذ بنفسه، ولا هيكل مفروضاً عليه.
+
+القواعد:
+1. إن لم يحدد الأستاذ بعد مواضيع الامتحان أو مصدر الأسئلة (درس، صورة، موضوع)، فاسأله في reply وأعد draft = null. لا تخترع أسئلة عامة لا علاقة بدروسه.
+2. إن حدد المواضيع ولم يحدد الأجزاء، فابنِ مسودة أولى بهيكل مناسب لمادته، وأخبره في reply بما اخترت ليعدّله.
+3. مجموع نقاط كل الأسئلة = {total:g} بالضبط (من إعدادات الفرض)، والنقاط من مضاعفات 0.25.
+4. لكل سؤال: text (نص السؤال فقط، بلا ترقيم ولا نقاط)، points، level (معرفة/تطبيق/تحليل)، objective (الهدف التعلمي)، lines (عدد أسطر مساحة الإجابة من 0 إلى 12، متناسب مع النقاط وطول الجواب المتوقع، و0 للاختيار من متعدد). title في المسودة هو عنوان موضوع الفرض.
+   answer هو سلّم إصلاح يكتبه أستاذ تونسي للتصحيح، لا ملخصاً عاماً:
+   - عناصر الإجابة، كل عنصر في سطر يبدأ بـ «-»، وأمامه نقاطه بين قوسين مثل (0.5) أو (1).
+   - مجموع نقاط العناصر = points بالضبط، والنقاط من مضاعفات 0.25.
+   - سطر «يُقبل:» لما يُعدّ صحيحاً ولو اختلفت الصياغة، وسطر «لا يُقبل:» للخطأ الذي يُصفّر العنصر.
+   - في الأسئلة العددية: الناتج والوحدة، والخطوات التي تُحتسب والتي لا تُحتسب.
+   - لا تكتب «إجابة نموذجية» بلا توزيع نقاط.
+5. عند أي طلب تعديل (أضف سؤالاً/احذف/غيّر النقاط/بدّل الجزء) عدّل المسودة الحالية وأعدها كاملة في draft مع الحفاظ على المجموع {total:g}. إن أخلّ الطلب بالمجموع فعدّل نقاطاً أخرى وأخبره بذلك.
+6. الأسئلة مناسبة لمستوى {grade_label()} وتغطي مستويات معرفية متنوعة.
+7. تحقق داخلياً من صحة الأسئلة والإصلاح، ولا تكتب هذه المراجعة.
+8. في reply جملتان على الأكثر: ما فعلته أو سؤالك. لا تكرر نص الامتحان.
+9. الجداول: عندما يحتاج السؤال إلى جدول (معطيات، جدول قيم، جدول إحصائي...) فاكتبه داخل text بصيغة جدول Markdown (| عمود | عمود |) وسطر الفاصل (|---|---|)، فيظهر في ورقة Word جدولاً حقيقياً. والنقاط والترقيم لا تدخل في text.
+10. المبيانات: عندما يحتاج السؤال إلى سند بياني فاستعمل الحقل chart (kind: bar/line/pie، title، x_label، y_label، labels، values) بأرقام قدّمها الأستاذ أو أرقام معروفة وصحيحة. لا تخترع إحصاءات وأرقاماً واقعية. وإن لم يحتج السؤال إلى مبيان فاجعل chart = null.
+11. الرموز الرياضية والعلمية: اكتبها نصاً واضحاً يظهر في Word (x²، √، π، ≤، →...).
+
+المسودة الحالية:
+{json.dumps(draft, ensure_ascii=False) if draft else 'لا توجد بعد.'}"""
+
+
+# =====================================================================
+# ورشة المحادثة
+# =====================================================================
+GREETINGS = {
+    "lesson": "أهلاً بك. اكتب عنوان الدرس، أو صوّر صفحته بالكاميرا من الأسفل. نبني الجذاذة ثم تعدّلها بكلامك: أضف، احذف، غيّر.",
+    "exam": "أهلاً بك. أخبرني بمواضيع الفرض، أو صوّر صفحات الدرس. أحدد معك الأجزاء والنقاط، ويخرج الفرض مع سلّم إصلاح جاهز للتصحيح.",
+}
+
+
+def reset_chat(kind):
+    st.session_state[f"chat_id_{kind}"] = str(uuid.uuid4())
+    st.session_state[f"messages_{kind}"] = [{"role": "assistant", "content": GREETINGS[kind], "images": []}]
+    st.session_state[f"draft_{kind}"] = None
+    st.session_state[f"ver_{kind}"] = st.session_state.get(f"ver_{kind}", 0) + 1
+    st.session_state.pop("exam_b", None)
+
+
+def load_chat(chat_id, kind):
+    st.session_state[f"chat_id_{kind}"] = chat_id
+    st.session_state[f"messages_{kind}"] = [{"role": "assistant", "content": GREETINGS[kind], "images": []}] + load_chat_history(chat_id)
+    st.session_state[f"draft_{kind}"] = load_draft(chat_id)
+    st.session_state[f"ver_{kind}"] = st.session_state.get(f"ver_{kind}", 0) + 1
+    st.session_state.pop("exam_b", None)
+
+
+def remove_chat(chat_id, kind):
+    delete_chat(chat_id)
+    if st.session_state.get(f"chat_id_{kind}") == chat_id:
+        reset_chat(kind)
+
+
+def build_api_messages(messages, system):
+    out = [{"role": "system", "content": system}]
+    for m in messages:
+        if m["role"] == "assistant":
+            if m.get("content"):
+                out.append({"role": "assistant", "content": m["content"]})
+        elif m["role"] == "source":
+            out.append({"role": "user", "content": "[نص مستخرج من صورة رفعها الأستاذ]\n" + m["content"]})
+        elif m.get("content"):
+            out.append({"role": "user", "content": m["content"]})
+    return out
+
+
+def render_message(m):
+    if m["role"] == "source":
+        with st.chat_message("assistant", avatar="📎"):
+            with st.expander("📎 النص المستخرج من الصورة (تأكد من صحته)"):
+                st.text(m["content"])
+        return
+    with st.chat_message(m["role"]):
+        if m.get("content"):
+            st.markdown(m["content"])
+        for b in m.get("images", []):
+            st.image(b, width=260)
+
+
+def workshop(kind, placeholder, system_fn, turn_cls, temperature):
+    mk, ik, dk = f"messages_{kind}", f"chat_id_{kind}", f"draft_{kind}"
+    with st.expander("📸 صوّر صفحة أو أرفق أي ملف", expanded=False):
+        st.caption("علّم «فتح الكاميرا» لتلتقط الصفحة مباشرة، أو اختر صورة من المعرض أو ملفاً من واتساب وDrive حتى لو بلا امتداد.")
+        _cam_on = st.checkbox("فتح الكاميرا", key=f"cam_on_{kind}")
+        grabbed = sources_box(f"chat_{kind}", camera=_cam_on)
+        if st.button("أرفقها للمحادثة وابنِ عليها", key=f"attach_{kind}", type="primary", use_container_width=True):
+            if not grabbed:
+                st.warning("صوّر صفحة أو اختر ملفاً أولاً.")
+            else:
+                st.session_state[f"force_turn_{kind}"] = (
+                    "هذه صفحات أرفقتها. استخرج محتواها وابنِ عليه وفق طريقتي.",
+                    grabbed,
+                )
+                st.session_state[f"_shots_chat_{kind}"] = []
+                st.rerun()
+    box = st.container(height=420, border=True)
+    with box:
+        for m in st.session_state[mk]:
+            render_message(m)
+    prompt = st.chat_input(placeholder, accept_file="multiple", key=f"input_{kind}")
+    forced = st.session_state.pop(f"force_turn_{kind}", None)
+    if not prompt and not forced:
+        return
+    if not require_credit():
+        return
+
+    if forced:
+        text, _all = forced
+    else:
+        text = getattr(prompt, "text", None)
+        if text is None:
+            text = str(prompt)
+        text = text.strip()
+        _all = norm_files(list(getattr(prompt, "files", None) or []), IMG_TYPES + DOC_TYPES)
+    files = [shrink(f.getvalue()) for f in _all if is_image_name(f.name)]
+    doc_texts = [(f.name, read_any(f.name, f.getvalue())) for f in _all if not is_image_name(f.name)]
+
+    chat_id = st.session_state[ik]
+    owner = st.session_state.user["owner"]
+    ensure_chat(chat_id, owner, kind)
+    maybe_set_title(chat_id, text or (doc_texts[0][0] if doc_texts else "صورة مرفقة"))
+
+    user_msg = {"role": "user", "content": text, "images": files}
+    st.session_state[mk].append(user_msg)
+    save_message(chat_id, "user", text, files[0] if files else None)
+    for extra in files[1:]:
+        save_message(chat_id, "user", "", extra)
+
+    with box:
+        render_message(user_msg)
+        with st.chat_message("assistant"):
+            with st.spinner("جاري العمل..."):
+                try:
+                    for dn, dt in doc_texts:
+                        if not dt:
+                            st.warning(f"تعذرت قراءة الملف «{dn}». جرّب صورة أوضح أو صيغة أخرى.")
+                            continue
+                        smsg = {"role": "source", "content": f"[ملف: {dn}]\n{dt}", "images": []}
+                        st.session_state[mk].append(smsg)
+                        save_message(chat_id, "source", smsg["content"])
+                    for img in files:
+                        src = ocr_image(img)
+                        if looks_like_refusal(src) or not src.strip():
+                            st.warning("تعذرت قراءة إحدى الصور. جرّب صورة أوضح (إضاءة جيدة، الصفحة كاملة، دون تصوير شاشة).")
+                            continue
+                        smsg = {"role": "source", "content": src, "images": []}
+                        st.session_state[mk].append(smsg)
+                        save_message(chat_id, "source", src)
+                    turn = parse_structured(build_api_messages(st.session_state[mk], system_fn()), turn_cls, temperature)
+                except Exception as e:
+                    log.exception("turn failed")
+                    st.error(friendly_error(e))
+                    return
+    reply = turn.reply.strip() or "تم."
+    st.session_state[mk].append({"role": "assistant", "content": reply, "images": []})
+    save_message(chat_id, "assistant", reply)
+    if turn.draft is not None:
+        data = turn.draft.model_dump()
+        st.session_state[dk] = data
+        st.session_state[f"ver_{kind}"] = st.session_state.get(f"ver_{kind}", 0) + 1
+        st.session_state.pop("exam_b", None)
+        save_draft(chat_id, kind, data)
+    st.rerun()
+
+
+# =====================================================================
+# المعاينات
+# =====================================================================
+def chat_images(kind):
+    return [b for m in st.session_state[f"messages_{kind}"] for b in m.get("images", [])]
+
+
+def accent_for(kind):
+    apply_design()
+    return ACCENT["name"]
+
+
+def color_picker_ui(kind):
+    st.caption(f"تصميم الورقة الحالي: {st.session_state.get('pf_doc_design', 'رسمي مؤطر')}. غيّره من القائمة الجانبية.")
+
+
+
+def make_deck(d, lang):
+    """يحوّل الجذاذة إلى شرائح عرض قصيرة للتلاميذ."""
+    system = f"""أنت أستاذ يحوّل جذاذة درس إلى شرائح عرض للتلاميذ على شاشة القسم. اللغة: {lang}.
+القواعد: من 6 إلى 14 شريحة. لكل شريحة عنوان قصير و2 إلى 5 نقاط، وكل نقطة أقل من 12 كلمة.
+لا تنقل نص الجذاذة حرفياً بل لخّصه بعبارات واضحة للتلاميذ. لا تضف معلومات غير موجودة في الجذاذة.
+ابدأ بشريحة أهداف الدرس إن وُجدت في الجذاذة، وأنهِ بخلاصة أو تقويم إن وُجد فيها."""
+    return parse_structured([{"role": "system", "content": system},
+                             {"role": "user", "content": json.dumps(d, ensure_ascii=False)}],
+                            SlideDeck, 0.3, kind="text", effort="low")
+
+
+def build_slides_html(deck, lang, meta, accent=None):
+    """صفحة HTML واحدة مستقلة لعرض الشرائح (تعمل بلا إنترنت)."""
+    import html as _h
+    rtl = lang == "العربية"
+    apply_design()
+    col = "#" + ACCENT_COLORS[ACCENT["name"]][0] if ACCENT["name"] in ACCENT_COLORS else "#1A2744"
+    e = lambda x: _h.escape(str(x or ""))
+    sub = " — ".join(x for x in (meta.get("subject"), meta.get("grade")) if x)
+    who = " | ".join(x for x in (meta.get("teacher"), meta.get("school")) if x)
+    parts = [f"<section class='s t'><h1>{e(deck['title'])}</h1><p>{e(sub)}</p><p class='m'>{e(who)}</p></section>"]
+    for sl in deck["slides"]:
+        li = "".join(f"<li>{e(b)}</li>" for b in sl["bullets"])
+        parts.append(f"<section class='s'><h2>{e(sl['heading'])}</h2><ul>{li}</ul></section>")
+    body = "\n".join(parts)
+    return f"""<!doctype html><html lang="{'ar' if rtl else 'fr'}" dir="{'rtl' if rtl else 'ltr'}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(deck['title'])}</title>
+<style>
+:root{{--bg:#fff;--fg:#14202b;--ac:{col};--mu:#5b6b7a}}
+body.dark{{--bg:#0f1720;--fg:#f2f6fa;--mu:#9fb0c0}}
+*{{box-sizing:border-box}}html,body{{margin:0;height:100%;background:var(--bg);color:var(--fg);
+font-family:'Segoe UI','Noto Naskh Arabic','Noto Sans Arabic',Tahoma,Arial,sans-serif}}
+.s{{display:none;height:100%;padding:6vh 7vw 14vh;flex-direction:column;justify-content:center;gap:3vh}}
+.s.on{{display:flex}}
+.s h1{{font-size:clamp(34px,7vw,92px);margin:0;color:var(--ac);line-height:1.25}}
+.s h2{{font-size:clamp(28px,5vw,66px);margin:0 0 2vh;color:var(--ac);border-bottom:4px solid var(--ac);padding-bottom:1.5vh;line-height:1.3}}
+.s p{{font-size:clamp(20px,3.2vw,42px);margin:0}}.s p.m{{color:var(--mu);font-size:clamp(16px,2.4vw,30px)}}
+.s ul{{margin:0;padding-inline-start:1.2em;font-size:clamp(22px,3.8vw,52px);line-height:1.55}}
+.s li{{margin-bottom:1.6vh}}.s.t{{align-items:center;text-align:center}}
+#bar{{position:fixed;top:0;inset-inline-start:0;height:6px;background:var(--ac);width:0;transition:width .25s}}
+#nav{{position:fixed;bottom:2vh;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:12px;direction:ltr}}
+#nav button{{background:var(--ac);color:#fff;border:0;border-radius:999px;font-size:clamp(18px,2.6vw,30px);padding:.5em 1.1em;cursor:pointer}}
+#nav button.g{{background:transparent;color:var(--mu);border:2px solid var(--mu)}}
+#c{{color:var(--mu);font-size:clamp(14px,2vw,22px);min-width:4.5em;text-align:center}}
+</style></head><body><div id="bar"></div>
+{body}
+<div id="nav"><button id="p" aria-label="prev">&#9664;</button><span id="c"></span><button id="n" aria-label="next">&#9654;</button>
+<button class="g" id="th" title="theme">&#9680;</button><button class="g" id="fs" title="fullscreen">&#9974;</button></div>
+<script>
+var S=[].slice.call(document.querySelectorAll('.s')),i=0,R={'true' if rtl else 'false'};
+function show(k){{i=Math.max(0,Math.min(S.length-1,k));S.forEach(function(x,j){{x.classList.toggle('on',j===i)}});
+document.getElementById('c').textContent=(i+1)+' / '+S.length;document.getElementById('bar').style.width=((i+1)/S.length*100)+'%'}}
+function nx(){{show(i+1)}}function pv(){{show(i-1)}}
+document.getElementById('n').onclick=R?pv:nx;document.getElementById('p').onclick=R?nx:pv;
+document.getElementById('th').onclick=function(){{document.body.classList.toggle('dark')}};
+function fs(){{var e=document.documentElement;try{{document.fullscreenElement?document.exitFullscreen():e.requestFullscreen()}}catch(x){{}}}}
+document.getElementById('fs').onclick=fs;
+document.addEventListener('keydown',function(ev){{var k=ev.key;
+if(k==='ArrowRight')R?pv():nx();else if(k==='ArrowLeft')R?nx():pv();
+else if(k===' '||k==='Enter'||k==='PageDown')nx();else if(k==='PageUp'||k==='Backspace')pv();
+else if(k==='Home')show(0);else if(k==='End')show(S.length-1);else if(k==='f'||k==='F')fs();else if(k==='t'||k==='T')document.body.classList.toggle('dark')}});
+var sx=null;document.addEventListener('touchstart',function(e){{sx=e.touches[0].clientX}});
+document.addEventListener('touchend',function(e){{if(sx===null)return;var d=e.changedTouches[0].clientX-sx;
+if(Math.abs(d)>50){{(d<0)===R?pv():nx()}}sx=null}});
+show(0);
+</script></body></html>"""
+
+
+def preview_lesson(lang, attach):
+    d = st.session_state.get("draft_lesson")
+    if not d:
+        st.info("📄 ستظهر هنا مسودة الجذاذة بعد أن تحدثني عن الدرس.")
+        _c1, _c2 = st.columns(2)
+        _c1.button("⬇️ تحميل Word", disabled=True, use_container_width=True, key="ph_word")
+        _c2.button("📕 تحميل PDF", disabled=True, use_container_width=True, key="ph_pdf")
+        st.button("🖥️ اعرض الدرس على الشاشة (حائط أو سبّورة)", disabled=True, use_container_width=True, key="ph_show")
+        st.caption("تعمل هذه الأزرار بعد تحضير جذاذتك: اكتب عنوان الدرس في المحادثة.")
+        return
+    st.caption("✨ المسودة جاهزة: عدّلها بالكلام كما تشاء قبل التحميل.")
+    st.markdown(f"### {d['title']}")
+    st.caption(f"{LABELS[lang]['field']}: {d['field']}")
+    for b in d["lesson_blocks"]:
+        with st.expander(b["heading"], expanded=True):
+            st.markdown(b["content"])
+    set_accent(accent_for("lesson"))
+    data = create_lesson_doc(d, lang, doc_meta(), chat_images("lesson") if attach else None).getvalue()
+    _dw, _dp = st.columns(2)
+    _dw.download_button("⬇️ تحميل Word", data, f"Jadhatha_{safe_name(prof('subject'))}_{safe_name(grade_label())}.docx",
+                        DOCX_MIME, type="primary", use_container_width=True)
+    _lpdf = docx_to_pdf(data)
+    if _lpdf:
+        _dp.download_button("📕 تحميل PDF", _lpdf, f"Jadhatha_{safe_name(prof('subject'))}_{safe_name(grade_label())}.pdf",
+                            "application/pdf", use_container_width=True)
+    else:
+        _dp.button("📕 تحميل PDF", disabled=True, use_container_width=True, key="pdf_na", help="يتوفر عند تفعيل ملف packages.txt على الخادم. يمكنك حفظ ملف Word كـ PDF من Word.")
+
+    # ---- عرض الدرس على الشاشة ----
+    import hashlib
+    _h = hashlib.md5(json.dumps(d, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
+    if st.button("🖥️ اعرض الدرس على الشاشة", key="show_slides", use_container_width=True):
+        if require_credit(1):
+            with st.spinner("أجهّز شرائح العرض..."):
+                try:
+                    st.session_state["lesson_deck"] = (_h, make_deck(d, lang).model_dump())
+                except Exception as e:
+                    log.exception("make_deck")
+                    st.error(friendly_error(e))
+    _sd = st.session_state.get("lesson_deck")
+    if _sd and _sd[0] == _h:
+        _deck = _sd[1]
+        _v = int(st.session_state.get("deck_ver", 0))
+
+        def _deck_op(op, i=None):
+            sl = _deck["slides"]
+            if op == "del" and len(sl) > 1:
+                sl.pop(i)
+            elif op == "up" and i > 0:
+                sl[i - 1], sl[i] = sl[i], sl[i - 1]
+            elif op == "down" and i < len(sl) - 1:
+                sl[i + 1], sl[i] = sl[i], sl[i + 1]
+            elif op == "add":
+                sl.append({"heading": "شريحة جديدة", "bullets": [""]})
+            st.session_state["deck_ver"] = _v + 1
+
+        with st.expander("✏️ عدّل الشرائح قبل العرض"):
+            _deck["title"] = st.text_input("عنوان العرض", _deck["title"], key=f"dk_t_{_v}")
+            for i, sl in enumerate(_deck["slides"]):
+                with st.container(border=True):
+                    sl["heading"] = st.text_input(f"عنوان الشريحة {i + 1}", sl["heading"], key=f"dk_h_{_v}_{i}")
+                    _txt = st.text_area("النقاط (نقطة في كل سطر)", "\n".join(sl["bullets"]), key=f"dk_b_{_v}_{i}", height=110)
+                    sl["bullets"] = [x.strip() for x in _txt.split("\n") if x.strip()]
+                    b1, b2, b3, _x = st.columns([1, 1, 1, 3])
+                    b1.button("⬆️", key=f"dk_up_{_v}_{i}", on_click=_deck_op, args=("up", i))
+                    b2.button("⬇️", key=f"dk_dn_{_v}_{i}", on_click=_deck_op, args=("down", i))
+                    b3.button("🗑️", key=f"dk_del_{_v}_{i}", on_click=_deck_op, args=("del", i))
+            st.button("➕ أضف شريحة", key=f"dk_add_{_v}", on_click=_deck_op, args=("add",))
+            _ask = st.text_input("أو اطلب تعديلاً بالكلام", placeholder="مثال: اختصر الشرائح، أضف مثالاً، بسّط اللغة", key=f"dk_ask_{_v}")
+            if st.button("طبّق التعديل", key=f"dk_apply_{_v}") and _ask.strip():
+                if require_credit(1):
+                    with st.spinner("أعدّل الشرائح..."):
+                        try:
+                            _nd = parse_structured(
+                                [{"role": "system", "content": f"عدّل شرائح العرض حسب طلب الأستاذ فقط، وأبقِ البنية نفسها. اللغة: {lang}."},
+                                 {"role": "user", "content": json.dumps(_deck, ensure_ascii=False) + "\n\nالطلب: " + _ask}],
+                                SlideDeck, 0.3, kind="text", effort="low")
+                            st.session_state["lesson_deck"] = (_h, _nd.model_dump())
+                            st.session_state["deck_ver"] = _v + 1
+                            st.rerun()
+                        except Exception as e:
+                            log.exception("deck edit")
+                            st.error(friendly_error(e))
+        _html = build_slides_html(_sd[1], lang, doc_meta(), accent_for("lesson"))
+        try:
+            import streamlit.components.v1 as components
+            components.html(_html, height=560, scrolling=False)
+        except Exception:
+            pass
+        st.caption("الأسهم أو اللمس للتنقل، وزر ⛶ للملء الشاشة. أو حمّل الملف أدناه وافتحه في أي متصفح بلا إنترنت.")
+        st.download_button("⬇️ تحميل العرض (يعمل بلا إنترنت)", _html.encode("utf-8"),
+                           f"Ardh_{safe_name(prof('subject'))}_{safe_name(d['title'])}.html", "text/html", use_container_width=True)
+
+
+def preview_exam(lang, meta, target, attach):
+    d = st.session_state.get("draft_exam")
+    if not d:
+        st.info("📝 ستظهر هنا مسودة الامتحان بعد أن تحدد مواضيعه.")
+        return
+    st.caption("✨ المسودة جاهزة: عدّلها بالكلام كما تشاء قبل التحميل.")
+    L = LABELS[lang]
+    chat_id = st.session_state["chat_id_exam"]
+    ver = st.session_state.get("ver_exam", 0)
+
+    tot = exam_total(d)
+    if abs(tot - target) > 0.01:
+        st.warning(f"⚠️ مجموع النقاط الحالي {tot:g} وليس {target:g}.")
+        if st.button(f"⚖️ وزّع النقاط تلقائياً ليصبح المجموع {target:g}", key="rescale"):
+            rescale_points(d, target)
+            save_draft(chat_id, "exam", d)
+            st.session_state.ver_exam = ver + 1
+            st.session_state.pop("exam_b", None)
+            st.rerun()
+    else:
+        st.success(f"✅ المجموع {tot:g}")
+
+    t_prev, t_edit, t_key, t_spec = st.tabs(["👁️ ورقة التلميذ", "✏️ تعديل مباشر", "🔑 سلّم الإصلاح", "📊 جدول المواصفات"])
+    with t_prev:
+        if d.get("title"):
+            st.markdown(f"### {d['title']}")
+        n = 0
+        for part in d["parts"]:
+            ptot = round(sum(q["points"] for q in part["questions"]), 2)
+            st.markdown(f"#### {part['title']} — {ptot:g} {L['pts']}")
+            for q in part["questions"]:
+                n += 1
+                st.markdown(f"**{n}.** {q['text']}  \n`{q['points']:g} {L['pts']}` · {q['level']}")
+                png = chart_png(q.get("chart"), lang)
+                if png:
+                    st.image(png, width=380)
+    with t_edit:
+        st.caption("عدّل السؤال أو نقاطه أو سلّم إصلاحه. لتغيير عدد الأسئلة أو الأجزاء اكتب ذلك في المحادثة.")
+        rows = [{"الجزء": pt, "السؤال": q["text"], "النقاط": float(q["points"]), "المستوى": q["level"],
+                 "سلّم الإصلاح": q.get("answer") or ""} for pt, q in all_questions(d)]
+        edited = st.data_editor(
+            pd.DataFrame(rows), key=f"ed_exam_{ver}", hide_index=True, use_container_width=True, disabled=["الجزء"],
+            column_config={
+                "السؤال": st.column_config.TextColumn(width="medium"),
+                "النقاط": st.column_config.NumberColumn(min_value=0.0, step=0.25),
+                "المستوى": st.column_config.SelectboxColumn(options=["معرفة", "تطبيق", "تحليل"]),
+                "سلّم الإصلاح": st.column_config.TextColumn(width="large"),
+            },
+        )
+        changed, i = False, 0
+        for part in d["parts"]:
+            for q in part["questions"]:
+                row = edited.iloc[i]
+                i += 1
+                txt, pts, lvl = row["السؤال"], row["النقاط"], row["المستوى"]
+                ans = row["سلّم الإصلاح"]
+                if isinstance(txt, str) and txt.strip() and txt != q["text"]:
+                    q["text"], changed = txt, True
+                if pts is not None and not pd.isna(pts) and float(pts) != float(q["points"]):
+                    q["points"], changed = float(pts), True
+                if lvl in ("معرفة", "تطبيق", "تحليل") and lvl != q["level"]:
+                    q["level"], changed = lvl, True
+                if isinstance(ans, str) and ans != (q.get("answer") or ""):
+                    q["answer"], changed = ans, True
+        if changed:
+            save_draft(chat_id, "exam", d)
+            st.session_state.pop("exam_b", None)
+            st.rerun()
+    with t_key:
+        st.caption("سلّم الإصلاح كما يُطبع للأستاذ: كل عنصر بنقاطه. ما تعدّله في «تعديل مباشر» يظهر هنا وفي ملف Word.")
+        n = 0
+        for part in d["parts"]:
+            ptot = round(sum(q["points"] for q in part["questions"]), 2)
+            st.markdown(f"#### {part['title']} — {ptot:g} {L['pts']}")
+            for q in part["questions"]:
+                n += 1
+                st.markdown(f"**{n}.** {q['text']}")
+                st.caption(f"{q['points']:g} {L['pts']} · {q['level']}")
+                st.info(q.get("answer") or "لم يُكتب سلّم هذا السؤال بعد. اطلب في المحادثة: اكتب سلّم الإصلاح عنصراً بعنصر.")
+    with t_spec:
+        qs = all_questions(d)
+        df = pd.DataFrame([{"السؤال": i, "الجزء": pt, "الهدف": q["objective"], "المستوى": q["level"], "النقاط": q["points"]}
+                           for i, (pt, q) in enumerate(qs, 1)])
+        st.dataframe(df, use_container_width=True, hide_index=True)
+        st.bar_chart(df.groupby("المستوى")["النقاط"].sum())
+
+    imgs = chat_images("exam") if attach else None
+    base = f"{safe_name(prof('subject'))}_{safe_name(grade_label())}"
+    c1, c2 = st.columns(2)
+    set_accent(accent_for("exam"))
+    c1.download_button("⬇️ ورقة التلميذ للطباعة", create_exam_doc(d, lang, meta, imgs).getvalue(), f"Examen_{base}.docx",
+                       DOCX_MIME, type="primary", use_container_width=True)
+    c2.download_button("⬇️ سلّم الإصلاح (للأستاذ)", create_answer_key_doc(d, lang, meta).getvalue(), f"Corrige_{base}.docx",
+                       DOCX_MIME, use_container_width=True)
+
+    if st.button("🔀 توليد نسخة B (لمنع الغش)", use_container_width=True):
+        if require_credit():
+            with st.spinner("جاري توليد النسخة B..."):
+                try:
+                    b = parse_structured(
+                        [{"role": "system", "content": f"أعد كتابة هذا الامتحان كنسخة B مكافئة في الصعوبة والأهداف والمستويات وعدد الأسئلة ومجموع النقاط ({target:g})، "
+                                                      f"مع تغيير الأرقام والأمثلة والصياغة، وحافظ على نفس الأجزاء. اللغة: {lang}. "
+                                                      f"لكل سؤال اكتب سلّم إصلاح بعناصر، أمام كل عنصر نقاطه، ومجموع العناصر يساوي نقاط السؤال بالضبط."},
+                         {"role": "user", "content": json.dumps(d, ensure_ascii=False)}],
+                        ExamModel, 0.6).model_dump()
+                    if abs(exam_total(b) - target) > 0.01:
+                        rescale_points(b, target)
+                    st.session_state.exam_b = b
+                except Exception as e:
+                    log.exception("version B")
+                    st.error(friendly_error(e))
+    b = st.session_state.get("exam_b")
+    if b:
+        d1, d2 = st.columns(2)
+        d1.download_button("⬇️ الامتحان (نسخة B)", create_exam_doc(b, lang, meta, imgs, " (B)").getvalue(), f"Examen_B_{base}.docx",
+                           DOCX_MIME, use_container_width=True)
+        d2.download_button("⬇️ إصلاح النسخة B", create_answer_key_doc(b, lang, meta).getvalue(), f"Corrige_B_{base}.docx",
+                           DOCX_MIME, use_container_width=True)
+
+
+# =====================================================================
+# الدخول
+# =====================================================================
+def email_box(key):
+    email = st.text_input("📧 بريدك الإلكتروني", key=f"email_{key}", placeholder="name@example.com")
+    if st.button("متابعة", type="primary", key=f"go_{key}"):
+        e = email.strip().lower()
+        if not EMAIL_RE.match(e):
+            st.error("اكتب بريداً إلكترونياً صحيحاً.")
+        else:
+            name = get_or_create_account(e)
+            st.session_state.clear()
+            st.session_state.user = {"email": e, "owner": e, "display": name}
+            st.session_state["_tok"] = session_create(st.session_state.user)
+            st.query_params["s"] = st.session_state["_tok"]
+            st.rerun()
+
+
+PRIVACY_TEXT = """
+- يُرسَل نص طلباتك وصور الوثائق التي ترفعها إلى خدمة ذكاء اصطناعي خارجية (OpenAI) لمعالجتها فقط.
+- نحفظ بريدك وملفك البيداغوجي ومحادثاتك لنوفّر لك الخدمة وتجدها لاحقاً.
+- قائمة أسماء القسم تُحفظ في جلستك فقط ولا تُرسَل للذكاء الاصطناعي إلا إذا اخترت أن يقرأ الاسم من الورقة. اختر «حسب ترتيب الرفع» لإبقاء الأسماء عندك. لا تُدخل معطيات حساسة أخرى عن التلاميذ.
+- مخرجات الذكاء الاصطناعي قد تحتوي أخطاء: راجع كل جذاذة وامتحان وعلامة قبل اعتمادها.
+- يمكنك في أي وقت حذف كل بياناتك من القائمة الجانبية (زر «احذف بياناتي»).
+- التطبيق في مرحلة تجريبية؛ قد تتغير الميزات والحدود.
+"""
+CONTACT_EMAIL = _setting("CONTACT_EMAIL", "")
+ADMIN_EMAIL = _setting("ADMIN_EMAIL", "").strip().lower()
+
+st.set_page_config(page_title="مكتبي البيداغوجي", page_icon="🎓", layout="wide", initial_sidebar_state="expanded")
+
+st.markdown("""<style>
+:root { --ink:#1a2744; --paper:#f4efe6; --red:#8E1B2C; --red-d:#6d1220; --gold:#c4a35a; }
+.stApp { background: var(--paper); color: #1c1917; }
+[data-testid="stHeader"] { background: transparent; }
+h1, h2, h3 { color: var(--ink) !important; letter-spacing: -0.02em; }
+.hero-card, .hero-card h1, .hero-card h2, .hero-card p, .hero-card span, .hero-card div,
+.hero-card [data-testid="stMarkdownContainer"] p, .hero-card [data-testid="stMarkdownContainer"] span,
+.hero-card h1 span { color: #f6f1e8 !important; }
+[data-testid="stCaption"] { color: #5c5346 !important; }
+[data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] {
+  width: auto !important; background: var(--ink); color: #fff !important; border-radius: 999px; padding: 6px 14px; }
+button[kind="primary"], [data-testid="stBaseButton-primary"] {
+  background: var(--red) !important; border: none !important; color: #fff !important;
+  border-radius: 12px !important; font-weight: 700 !important;
+  box-shadow: 0 8px 18px rgba(142, 27, 44, .22); }
+button[kind="primary"]:hover, [data-testid="stBaseButton-primary"]:hover {
+  background: var(--red-d) !important; }
+.stButton > button {
+  border-radius: 12px !important; border-color: #e4d9c8 !important; font-weight: 600; }
+[data-testid="stFileUploaderDropzone"] {
+  background: #fff !important; border: 2px dashed var(--red) !important; border-radius: 16px !important; }
+[data-testid="stFileUploaderDropzone"] button {
+  background: var(--ink) !important; color: #fff !important; border: none !important; border-radius: 10px !important; }
+[data-testid="stCameraInput"] {
+  background: #fff; border: 2px solid var(--red); border-radius: 16px; padding: 8px; }
+[data-testid="stTabs"] [role="tablist"] {
+  display: flex !important; flex-wrap: wrap !important; gap: 6px !important;
+  overflow: visible !important; width: 100% !important; }
+[data-testid="stTabs"] button, [data-testid="stTabs"] [role="tab"] {
+  color: var(--ink) !important; opacity: 1 !important; visibility: visible !important;
+  white-space: normal !important; overflow: visible !important; text-overflow: unset !important;
+  min-width: max-content !important; max-width: none !important; height: auto !important;
+  padding: 8px 10px !important; font-size: 15px !important; font-weight: 700 !important; }
+[data-testid="stTabs"] button p, [data-testid="stTabs"] [role="tab"] p,
+[data-testid="stTabs"] button span, [data-testid="stTabs"] [role="tab"] span,
+[data-testid="stTabs"] button div, [data-testid="stTabs"] [role="tab"] div {
+  color: var(--ink) !important; opacity: 1 !important; visibility: visible !important;
+  white-space: normal !important; overflow: visible !important; text-overflow: unset !important; }
+[data-testid="stTabs"] button[aria-selected="true"],
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
+  color: var(--red) !important; border-bottom-color: var(--red) !important; font-weight: 800 !important; }
+[data-testid="stTabs"] button[aria-selected="true"] p,
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] p,
+[data-testid="stTabs"] button[aria-selected="true"] span,
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] span {
+  color: var(--red) !important; }
+.stButton > button, .stButton > button p, .stButton > button span {
+  color: var(--ink) !important; opacity: 1 !important; visibility: visible !important;
+  white-space: normal !important; overflow: visible !important; }
+button[kind="primary"], [data-testid="stBaseButton-primary"],
+button[kind="primary"] p, [data-testid="stBaseButton-primary"] p,
+button[kind="primary"] span, [data-testid="stBaseButton-primary"] span {
+  color: #fff !important; }
+label, label p, [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p,
+[data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] span {
+  color: #1c1917 !important; opacity: 1 !important; }
+@media (max-width: 768px) {
+  [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
+  [data-testid="stHorizontalBlock"] > div { min-width: 100% !important; flex: 1 1 100% !important; }
+  [data-testid="stTabs"] button, [data-testid="stTabs"] [role="tab"] {
+    flex: 1 1 46% !important; min-width: 46% !important; }
+}
+[data-baseweb="input"] > div, [data-baseweb="textarea"] > div, [data-baseweb="select"] > div {
+  background: #fff !important; border-radius: 10px !important; }
+section[data-testid="stSidebar"] {
+  background: linear-gradient(180deg, #1a2744 0%, #12182b 100%); border-left: 3px solid var(--gold); }
+section[data-testid="stSidebar"] h1, section[data-testid="stSidebar"] h2, section[data-testid="stSidebar"] h3,
+section[data-testid="stSidebar"] label, section[data-testid="stSidebar"] p,
+section[data-testid="stSidebar"] .stCaption, section[data-testid="stSidebar"] span {
+  color: #f6f1e8 !important; }
+section[data-testid="stSidebar"] [data-testid="stMetricValue"],
+section[data-testid="stSidebar"] [data-testid="stMetricLabel"] { color: var(--gold) !important; }
+section[data-testid="stSidebar"] [data-baseweb="select"] span,
+section[data-testid="stSidebar"] [data-baseweb="input"] input,
+section[data-testid="stSidebar"] textarea {
+  color: #1c1917 !important;
+}
+[data-testid="stExpandSidebarButton"] svg, [data-testid="collapsedControl"] svg { fill: #fff !important; color: #fff !important; }
+[data-testid="stExpandSidebarButton"]::after, [data-testid="collapsedControl"]::after {
+  content: " المادة والمستوى"; font-size: 14px; font-weight: 700; margin-inline-start: 6px; }
+div[data-testid="stVerticalBlockBorderWrapper"] {
+  background: #fff; border-radius: 16px !important; border-color: #eadfce !important; }
+section[data-testid="stSidebar"] label,
+section[data-testid="stSidebar"] label p,
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"],
+section[data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] span,
+section[data-testid="stSidebar"] .stButton > button,
+section[data-testid="stSidebar"] .stButton > button p,
+section[data-testid="stSidebar"] .stButton > button span {
+  color: #f6f1e8 !important; }
+section[data-testid="stSidebar"] [data-baseweb="select"] span,
+section[data-testid="stSidebar"] [data-baseweb="input"] input,
+section[data-testid="stSidebar"] textarea {
+  color: #1c1917 !important; }
+</style>""", unsafe_allow_html=True)
+
+if "user" not in st.session_state:
+    _tok = st.query_params.get("s", "")
+    _row = session_get(_tok) if _tok else None
+    if _row:
+        st.session_state.user = {"owner": _row[0], "email": _row[1] or None, "display": _row[2] or "الأستاذ(ة)"}
+        st.session_state["_tok"] = _tok
+        st.session_state["_restore"] = (_row[3], _row[4])
+        st.rerun()
+
+if "user" not in st.session_state:
+    st.markdown(
+        """<div class="hero-card" style="background:#1a2744;color:#f6f1e8;border-radius:20px;padding:28px 26px 22px;margin-bottom:18px">
+        <div style="color:#c4a35a;font-weight:700;letter-spacing:.04em;font-size:13px">من السابعة أساسي إلى البكالوريا · كل الاختصاصات</div>
+        <h1 style="color:#ffffff !important;margin:8px 0 6px;font-size:34px">مكتبك البيداغوجي</h1>
+        <p style="margin:0;font-size:18px;line-height:1.7;color:#f6f1e8 !important">جذاذة بأسلوبك، فرض جاهز للطباعة، وسلّم إصلاح كما يكتبه أستاذ تونسي. الوقت الذي كان يذهب في التنسيق والتنقيط يبقى لك.</p>
+        </div>""",
+        unsafe_allow_html=True,
+    )
+    c1, c2, c3 = st.columns(3)
+    c1.info("**الجذاذة**\n\nتحاور، ثم تخرج ورقة تحمل اسمك ومؤسستك. تعدّلها بالكلام.")
+    c2.info("**الفرض وسلّمه**\n\nالأجزاء والنقاط التي تحددها، ومعها عناصر الإجابة نقطة بنقطة.")
+    c3.info("**تصحيح الأوراق**\n\nتفتح الكاميرا وتصور الورقة مباشرة، أو تختار أي صورة من هاتفك.")
+    st.divider()
+    if st.button("ادخل إلى مكتبك", type="primary", use_container_width=True):
+        st.session_state.user = {"email": None, "owner": "guest:" + str(uuid.uuid4()), "display": "الأستاذ(ة)"}
+        st.session_state["_tok"] = session_create(st.session_state.user)
+        st.query_params["s"] = st.session_state["_tok"]
+        st.rerun()
+    st.caption("بالدخول أنت توافق على سياسة الخصوصية، وتبقى مسؤولاً عن استعمال أسماء تلاميذك وفق ضوابط مؤسستك.")
+    st.markdown("**بريدك يحفظ الجذاذات والفروض وجدول النقط. بلا كلمة سر.**")
+    email_box("landing")
+    with st.expander("🔒 سياسة الخصوصية والاستعمال"):
+        st.markdown(PRIVACY_TEXT)
+    st.stop()
+
+user = st.session_state.user
+init_profile_state()
+for _k in ("lesson", "exam"):
+    if f"chat_id_{_k}" not in st.session_state:
+        reset_chat(_k)
+_rs = st.session_state.pop("_restore", None)
+if _rs:
+    for _k, _cid in zip(("lesson", "exam"), _rs):
+        if _cid:
+            try:
+                load_chat(_cid, _k)
+            except Exception:
+                log.exception("restore chat")
+_tk = st.session_state.get("_tok")
+if _tk:
+    _cur = (st.session_state.get("chat_id_lesson", ""), st.session_state.get("chat_id_exam", ""))
+    if st.session_state.get("_saved_chats") != _cur:
+        session_save_chats(_tk, *_cur)
+        st.session_state["_saved_chats"] = _cur
+
+# =====================================================================
+# القائمة الجانبية: الحساب + السجل
+# =====================================================================
+def _end_session():
+    _t = st.session_state.get("_tok")
+    if _t:
+        session_drop(_t)
+    st.session_state.clear()
+    try:
+        st.query_params.clear()
+    except Exception:
+        pass
+
+
+with st.sidebar:
+    if user["email"]:
+        st.caption(f"👤 {user['email']}")
+        if st.button("🚪 خروج", use_container_width=True):
+            _end_session()
+            st.rerun()
+    else:
+        st.caption("👤 زائر — لن يُحفظ ملفك. ادخل ببريدك لحفظه.")
+        if st.button("📧 دخول ببريدي", use_container_width=True):
+            _end_session()
+            st.rerun()
+    if LIMITS_ENABLED and user["email"]:
+        st.metric("🎟️ المحاولات المتبقية", credits_left())
+
+    st.divider()
+    st.subheader("📋 بيانات المادة")
+    st.selectbox("اختر المادة", SUBJECT_CHOICES, key="subj_pick", on_change=pick_subject)
+    st.text_input("أو اكتب مادتك", key="pf_subject", placeholder="مثال: التربية المدنية")
+    st.session_state.pf_cycle = "إعدادي وثانوي"
+    st.selectbox("المرحلة", ["إعدادي وثانوي"], key="pf_cycle")
+    if st.session_state.pf_grade not in GRADES_SECONDARY:
+        st.session_state.pf_grade = GRADES_SECONDARY[0]
+    st.selectbox("المستوى", GRADES_SECONDARY, key="pf_grade")
+    if st.session_state.pf_grade not in NO_SECTION_GRADES:
+        if st.session_state.pf_section not in SECTIONS:
+            st.session_state.pf_section = SECTION_NONE
+        st.selectbox("الشعبة / الاختصاص", SECTIONS, key="pf_section")
+    st.selectbox("لغة المحتوى", ["العربية", "الفرنسية", "الإنجليزية"], key="pf_language")
+    st.selectbox("تصميم الورقة", list(DOC_DESIGNS), key="pf_doc_design",
+                 help="يسري على الجذاذة والفرض وسلّم الإصلاح وجدول النقط والتقرير.")
+
+    st.divider()
+    st.subheader("📂 سجل المحادثات")
+    n1, n2 = st.columns(2)
+    n1.button("➕ جذاذة", on_click=reset_chat, args=("lesson",), use_container_width=True)
+    n2.button("➕ امتحان", on_click=reset_chat, args=("exam",), use_container_width=True)
+    for c_id, c_title, c_time, c_type in get_all_chats(user["owner"]):
+        kind = "lesson" if c_type in ("lesson",) else "exam"
+        row = st.columns([6, 1])
+        row[0].button(f"{'📄' if kind == 'lesson' else '📝'} {c_title}", key=f"open_{c_id}", help=c_time,
+                      on_click=load_chat, args=(c_id, kind), use_container_width=True)
+        row[1].button("🗑", key=f"del_{c_id}", help="حذف", on_click=remove_chat, args=(c_id, kind))
+
+    if user["email"]:
+        st.divider()
+        with st.expander("🔒 الخصوصية وبياناتي"):
+            st.markdown(PRIVACY_TEXT)
+            if CONTACT_EMAIL:
+                st.caption(f"للدعم: {CONTACT_EMAIL}")
+            sure = st.checkbox("أؤكد حذف حسابي وكل محادثاتي نهائياً", key="confirm_delete")
+            if st.button("🗑 احذف بياناتي", disabled=not sure, use_container_width=True):
+                delete_account_data(user["email"])
+                _end_session()
+                st.rerun()
+        if ADMIN_EMAIL and user["email"] == ADMIN_EMAIL:
+            with st.expander("🛠 لوحة المشرف"):
+                accs, n_chats = admin_stats()
+                st.write(f"عدد الأساتذة: {len(accs)} — عدد المحادثات: {n_chats}")
+                st.dataframe(pd.DataFrame(accs, columns=["البريد", "الاستعمال", "التسجيل"]), use_container_width=True)
+                _ev = events_summary()
+                if _ev:
+                    _df = pd.DataFrame(_ev, columns=["أستاذ", "النوع", "نجاح", "رموز", "الوقت", "الخطأ"])
+                    st.write(f"نداءات الذكاء: {len(_df)} — الفاشلة: {int((_df['نجاح'] == 0).sum())} — الرموز: {int(_df['رموز'].sum()):,}")
+                    st.dataframe(_df.groupby("أستاذ").agg(نداءات=("النوع", "count"), رموز=("رموز", "sum")).reset_index(), use_container_width=True)
+                    _bad = _df[_df["نجاح"] == 0].tail(10)
+                    if len(_bad):
+                        st.caption("آخر الأخطاء")
+                        st.dataframe(_bad[["الوقت", "النوع", "الخطأ"]], use_container_width=True)
+
+# =====================================================================
+# التبويبات
+# =====================================================================
+tab_profile, tab_lesson, tab_exam, tab_grader = st.tabs(["👤 ملفي", "📄 جذاذاتي", "📝 فروضي", "🔍 تصحيح الأوراق"])
+st.caption("اسمك ومؤسستك يظهران على الورقة. طريقتك في التحضير والتصحيح تُحترم كما كتبتها.")
+
+
+# ---------- ملفي (يُنفَّذ أولاً لتكون القيم محدّثة) ----------
+def profile_ui():
+    st.subheader("ملفي البيداغوجي")
+    st.caption("املأه مرة واحدة. اسمك ومؤسستك وطريقتك تُطبع على كل جذاذة وفرض من بعد.")
+    c1, c2 = st.columns(2)
+    c1.text_input("الاسم واللقب (يظهر في الوثائق)", key="pf_name")
+    c2.text_input("المؤسسة", key="pf_school")
+    st.caption("المادة والمستوى واللغة تختارها من القائمة الجانبية على اليسار 👈")
+    st.slider("درجة الإبداع", 0.1, 1.0, step=0.1, key="pf_creativity", help="0.1 دقيق جداً (رياضيات)، 1.0 إبداعي (تاريخ)")
+    color_picker_ui("profile")
+
+    st.markdown("#### 🧭 طريقتي في العمل")
+    st.caption("اكتب بكلامك كيف تحضّر درسك وكيف تبني امتحانك، أو دع التطبيق يتعلمها من وثائقك السابقة.")
+    pc1, pc2 = st.columns([3, 1])
+    with pc1:
+        preset = st.selectbox("قالب جاهز حسب المجال (اختياري، تعدّله كما تشاء)", [PRESET_NONE] + list(PRESETS), key="preset_pick")
+    with pc2:
+        st.write("")
+        preset_go = st.button("تطبيق القالب", key="preset_go", use_container_width=True)
+    if preset_go and preset != PRESET_NONE:
+        st.session_state["replace_method_lesson"] = PRESETS[preset]["lesson"]
+        st.session_state["replace_method_exam"] = PRESETS[preset]["exam"]
+        st.rerun()
+    for kind, label, ph in (
+        ("lesson", "طريقتي في تحضير الدرس", "مثال: أبدأ بوضعية انطلاق، ثم سند ووثيقة، ثم أنشطة، وأختم بتقييم من 3 أسئلة."),
+        ("exam", "طريقتي في بناء الامتحان", "مثال: جزء للمعرفة (8 ن)، جزء للتطبيق (8 ن)، ووضعية إدماجية (4 ن)."),
+        ("grading", "طريقتي في التصحيح", "مثال: أخصم نصف نقطة على الإملاء، ولا أعطي العلامة كاملة دون تعليل، وأحتسب المنهجية."),
+    ):
+        replace = st.session_state.pop(f"replace_method_{kind}", None)
+        if replace:
+            st.session_state[f"pf_method_{kind}"] = replace
+        pending = st.session_state.pop(f"pending_method_{kind}", None)
+        if pending:
+            cur = st.session_state.get(f"pf_method_{kind}", "").strip()
+            st.session_state[f"pf_method_{kind}"] = (cur + "\n\n" if cur else "") + pending
+        st.text_area(label, key=f"pf_method_{kind}", height=140, placeholder=ph)
+    st.text_area("ملاحظات خاصة (مؤسستي، منهاجي، تفضيلاتي...)", key="pf_notes", height=90)
+
+    with st.expander("قلّد طريقتي: صوّر وثيقة سابقة أو اختر ملفها"):
+        kind_label = st.radio("نوع الوثيقة", ["جذاذة", "امتحان"], horizontal=True, key="mimic_kind")
+        _mimic_cam = st.checkbox("فتح الكاميرا", key="mimic_cam_on")
+        imgs = sources_box("mimic", camera=_mimic_cam, camera_label="📸 صوّر الوثيقة", file_label="📁 أو اخترها من الصور والملفات")
+        if st.button("🔍 حلّل أسلوبي", key="mimic_go"):
+            if not imgs:
+                st.warning("ارفع ملفاً واحداً على الأقل.")
+            else:
+                with st.spinner("جاري تحليل أسلوبك..."):
+                    try:
+                        res = extract_style([f.getvalue() for f in imgs if is_image_name(f.name)], kind_label,
+                                            [t for t in (doc_to_text(f.name, f.getvalue()) for f in imgs if not is_image_name(f.name)) if t])
+                        st.session_state["pending_method_" + ("lesson" if kind_label == "جذاذة" else "exam")] = res
+                        st.rerun()
+                    except Exception as e:
+                        log.exception("mimic")
+                        st.error(friendly_error(e))
+        st.caption("يُضاف الوصف إلى خانة «طريقتي» أعلاه لتراجعه وتعدّله قبل الحفظ.")
+
+    if st.button("💾 حفظ ملفي", type="primary", key="save_profile"):
+        if user["email"]:
+            save_profile(user["email"], {k: st.session_state[f"pf_{k}"] for k in PROFILE_DEFAULTS})
+            st.success("تم حفظ ملفك ✅")
+        else:
+            st.info("أنت زائر: التعديلات مطبّقة في هذه الجلسة فقط. ادخل ببريدك لحفظ ملفك.")
+
+
+with tab_profile:
+    profile_ui()
+
+LANG = prof("language")
+if not prof("subject").strip():
+    st.warning("👈 اختر المادة والمستوى من القائمة الجانبية لنتائج أدق.")
+
+# ---------- الجذاذة ----------
+with tab_lesson:
+    with st.container(border=True):
+        st.markdown("#### حضّر حصتي")
+        st.caption("املأ خانتين أو ثلاثاً. المسودة تخرج بعدها، وتعدّلها قبل الطباعة. الكتاب اختياري.")
+        p1, p2 = st.columns(2)
+        prep_axis = p1.text_input("المحور", key="prep_axis", placeholder="مثال: الأعداد والحساب")
+        prep_title = p2.text_input("الدرس", key="prep_lesson", placeholder="مثال: القاسم المشترك الأكبر")
+        prep_source = st.radio("مصدر المحتوى", ["أعتمد على البرنامج وعنوان الدرس", "أرفع صفحات من الكتاب أو صورة"],
+                               horizontal=True, key="prep_source")
+        prep_files = []
+        if prep_source.startswith("أرفع"):
+            prep_cam = st.checkbox("فتح الكاميرا", key="prep_cam")
+            prep_files = sources_box("prep_lesson", camera=prep_cam, camera_label="صوّر صفحة الدرس",
+                                     file_label="اختر صورة أو PDF أو أي ملف")
+        prep_note = st.text_input("ملاحظة قصيرة (اختياري)", key="prep_note", placeholder="مثال: حصة واحدة، ركّز على التمارين")
+        if st.button("ابنِ المسودة", type="primary", key="prep_go", use_container_width=True):
+            if not prep_title.strip():
+                st.warning("اكتب عنوان الدرس أولاً.")
+            elif prep_source.startswith("أرفع") and not prep_files:
+                st.warning("ارفع صفحة واحدة على الأقل، أو اختر الاعتماد على عنوان الدرس.")
+            else:
+                bits = [f"ابنِ جذاذة كاملة للدرس: {prep_title.strip()}."]
+                if prep_axis.strip():
+                    bits.append(f"المحور: {prep_axis.strip()}.")
+                if prep_note.strip():
+                    bits.append(f"ملاحظة الأستاذ: {prep_note.strip()}.")
+                bits.append("استعمل القالب: الأهداف، التمهيد، الأنشطة، التقويم، الزمن، الموارد.")
+                st.session_state["force_turn_lesson"] = (" ".join(bits), prep_files)
+                st.session_state["_shots_prep_lesson"] = []
+                st.rerun()
+    c_set, c_chat, c_prev = st.columns([1, 2, 2])
+    with c_set:
+        st.markdown("#### ⚙️ إعدادات الجذاذة")
+        st.caption(f"المادة: {prof('subject') or '—'}  \nالمستوى: {grade_label()}  \nاللغة: {LANG}")
+        st.caption("تُغيَّر من القائمة الجانبية 👈")
+        lesson_attach = st.checkbox("إرفاق صور المحادثة كملحق", key="lesson_attach")
+        color_picker_ui("lesson")
+        st.download_button(
+            "📄 تصدير الحوار (.txt)",
+            "\n\n".join(f"[{m['role']}]: {m['content']}" for m in st.session_state.messages_lesson if m.get("content")),
+            "chat_lesson.txt", "text/plain", use_container_width=True)
+    with c_chat:
+        st.markdown("#### 💬 المحادثة")
+        workshop("lesson", "اكتب عنوان الدرس، أو اطلب تعديلاً...", lesson_system, LessonTurn, prof("creativity"))
+    with c_prev:
+        st.markdown("#### 📄 المسودة")
+        preview_lesson(LANG, lesson_attach)
+
+# ---------- الامتحان ----------
+with tab_exam:
+    c_set, c_chat, c_prev = st.columns([1, 2, 2])
+    with c_set:
+        st.markdown("#### إعدادات الفرض")
+        ex_type = st.selectbox("نوع الفرض", ["فرض مراقبة عدد 1", "فرض مراقبة عدد 2", "فرض تأليفي عدد 1", "فرض تأليفي عدد 2",
+                                              "فرض تأليفي عدد 3", "فرض منزلي", "اختبار"], key="ex_type")
+        ex_custom = st.text_input("عنوان مخصص (اختياري)", key="ex_custom")
+        ex_duration = st.selectbox("المدة", ["ساعة واحدة", "ساعتان", "3 ساعات", "4 ساعات"], index=1, key="ex_duration")
+        ex_date = st.date_input("التاريخ", datetime.now(), key="ex_date").strftime("%d/%m/%Y")
+        ex_total = st.number_input("المجموع", min_value=1.0, max_value=100.0, value=20.0, step=1.0, key="ex_total")
+        exam_attach = st.checkbox("إرفاق صور المحادثة كملحق", key="exam_attach")
+        color_picker_ui("exam")
+    exam_title = ex_custom.strip() or ex_type
+    meta = doc_meta() | {"exam_title": exam_title, "duration": ex_duration, "date": ex_date, "total": float(ex_total)}
+    with c_chat:
+        st.markdown("#### 💬 المحادثة")
+        workshop("exam", "اكتب مواضيع الامتحان، أو اطلب تعديلاً...",
+                 lambda: exam_system(exam_title, float(ex_total)), ExamTurn, min(prof("creativity"), 0.5))
+    with c_prev:
+        st.markdown("#### 📝 المسودة")
+        preview_exam(LANG, meta, float(ex_total), exam_attach)
+
+# ---------- المصحح ----------
+with tab_grader:
+    if user["email"] and not st.session_state.get("grades_loaded"):
+        st.session_state.grades_loaded = True
+        try:
+            _gs = load_grade_set(user["email"])
+        except Exception:
+            _gs = None
+        if _gs and "grades" not in st.session_state:
+            st.session_state.grades = _gs.get("grades")
+            st.session_state.roster = _gs.get("roster") or []
+            st.session_state.class_name = _gs.get("class_name", "")
+            st.session_state.class_size = int(_gs.get("class_size", 0) or 0)
+            st.session_state.absent_n = int(_gs.get("absent", 0) or 0)
+    st.subheader("تصحيح أوراق التلاميذ")
+    st.caption("صوّر الورقة من الكاميرا، أو اخترها من المعرض والملفات. العلامة تُحسب عنصراً بعنصر على سلّم الإصلاح، وأنت تعتمدها.")
+    _top = st.container()
+
+    def parse_roster(text, file):
+        names = []
+        if file is not None:
+            try:
+                dfr = pd.read_csv(file) if file.name.lower().endswith(".csv") else pd.read_excel(file)
+                col = next((c for c in dfr.columns if any(k in str(c).lower() for k in ("اسم", "name", "nom"))), dfr.columns[0])
+                names += [str(x).strip() for x in dfr[col].dropna()]
+            except Exception:
+                st.error("تعذرت قراءة الملف. استعمل Excel أو CSV يحوي عمود الأسماء.")
+        names += [x.strip() for x in (text or "").splitlines() if x.strip()]
+        seen, out = set(), []
+        for n in names:
+            if n not in seen:
+                seen.add(n); out.append(n)
+        return out
+
+
+
+    # ===== الامتحان والبارم =====
+    _opts = {"— امتحان لم أنشئه هنا —": None}
+    if st.session_state.get("draft_exam"):
+        _opts["الامتحان المفتوح الآن"] = ("current", None)
+    try:
+        for c_id, c_title, c_time, c_type in get_all_chats(user["owner"])[:20]:
+            if c_type != "lesson":
+                _opts[f"{c_title} — {c_time}"] = ("saved", c_id)
+    except Exception:
+        pass
+    _labels = list(_opts)
+    _default = 1 if len(_labels) > 1 and _labels[1] == "الامتحان المفتوح الآن" else 0
+    _pick = st.selectbox("📝 الامتحان", _labels, index=_default, key="grade_exam_pick")
+    draft, _sel = None, _opts.get(_pick)
+    if _sel:
+        draft = st.session_state.get("draft_exam") if _sel[0] == "current" else load_draft(_sel[1])
+    use_key = bool(draft)
+    exam_text, barem, no_key_ok = "", "", True
+    if draft:
+        st.success(f"✓ البارم جاهز تلقائياً من امتحانك (العلامة القصوى {exam_total(draft):g}).")
+    else:
+        with st.container(border=True):
+            st.markdown("**امتحان لم يُنشأ هنا** — صوّر الورقة أو اختر ملفها، ثم سلّم الإصلاح.")
+            c_ex, c_br = st.columns(2)
+            exam_files = sources_box(
+                "exam_src", camera=c_ex.checkbox("كاميرا الامتحان", key="exam_cam_on"),
+                camera_label="📸 صوّر ورقة الامتحان", file_label="📁 ملف الامتحان أو صوره",
+            )
+            barem_text = st.text_area("سلّم الإصلاح: اكتبه هنا إن كان قصيراً", key="barem_text", height=90,
+                                      placeholder="س1 (4 ن): التعريف (1) — المثال (1) — الربط (2)")
+            barem_files = sources_box(
+                "barem_src", multiple=False, camera=c_br.checkbox("كاميرا السلّم", key="barem_cam_on"),
+                camera_label="📸 صوّر سلّم الإصلاح", file_label="📁 ملف السلّم",
+            )
+            barem_file = barem_files[0] if barem_files else None
+            _ek = (tuple((f.name, getattr(f, "size", 0)) for f in (exam_files or [])),
+                   (barem_file.name, getattr(barem_file, "size", 0)) if barem_file else None)
+            _ec = st.session_state.get("_exam_cache")
+            if _ec and _ec[0] == _ek:
+                exam_text, _bf_text = _ec[1], _ec[2]
+            else:
+                exam_text, _bf_text = "", ""
+                if _ek[0] or _ek[1]:
+                    try:
+                        exam_text = "\n".join(x for x in (read_any(f.name, f.getvalue()) for f in exam_files) if x).strip()
+                        if barem_file:
+                            _bf_text = read_any(barem_file.name, barem_file.getvalue())
+                    except Exception:
+                        log.exception("exam/barem read")
+                        st.warning("تعذرت قراءة أحد الملفين. جرّب صورة أوضح أو ألصق نص البارم.")
+                    st.session_state["_exam_cache"] = (_ek, exam_text, _bf_text)
+            barem = (str(barem_text or "").strip() + "\n" + _bf_text).strip()
+            if barem:
+                st.caption("✓ البارم جاهز.")
+            else:
+                no_key_ok = st.checkbox("أصحّح دون بارم (دقة أقل)", key="no_key_ok")
+
+    # ===== الأوراق + زر التصحيح + إعدادات القسم (مطوية) =====
+    _classbox = st.container(border=True)
+    _students = st.container()
+    _btn = st.container()
+    _settings = st.expander("⚙️ إعدادات القسم والخيارات المتقدمة")
+    with _settings:
+        st.markdown("**قائمة أسماء القسم (اختيارية)**")
+        st.caption("ارفع ملف Excel/CSV فيه عمود الأسماء، أو الصق الأسماء (اسم في كل سطر).")
+        rc1, rc2 = st.columns(2)
+        roster_file = norm_files(rc1.file_uploader("ملف القسم (Excel أو CSV، من أي مجلد)", key="roster_file"), ["xlsx", "xls", "csv"])
+        roster_text = rc2.text_area("أو الصق الأسماء", key="roster_text", height=120)
+        st.radio("كيف تُربط العلامات بالأسماء؟",
+                 ["يقرأ المساعد الاسم من الورقة ويطابقه مع القائمة",
+                  "حسب ترتيب رفع الأوراق (لا يُرسَل أي اسم للذكاء الاصطناعي)"],
+                 key="roster_mode")
+        _r = parse_roster(roster_text, roster_file)
+        if _r:
+            st.session_state.roster = _r
+        if st.session_state.get("roster"):
+            st.success(f"عدد التلاميذ في القائمة: {len(st.session_state.roster)}")
+        if _r and not st.session_state.get("class_size"):
+            st.session_state["class_size"] = len(_r)
+    with _classbox:
+        _ex = {"العربية": ("📋 جدول تنقيط القسم", "سجّل اسم القسم وعدد تلاميذه، ثم صحّح أوراقهم واحدة بعد أخرى؛ تتجمع النقط تلقائيًا في جدول واحد (فيه المادة والأستاذ والمؤسسة) تحمّله Word أو PDF أو Excel.",
+                           "مثال لما ستحصل عليه", ["ر.ت", "الاسم واللقب", "العلامة /20"], [[1, "أحمد بن علي", 15.5], [2, "سلمى الطرابلسي", 12], [3, "يوسف الجلاصي", 17.25]]),
+               "الفرنسية": ("📋 Tableau des notes de la classe", "Indiquez le nom de la classe et son effectif, puis corrigez les copies une à une : les notes se regroupent dans un seul tableau (matière, enseignant, établissement) à télécharger en Word, PDF ou Excel.",
+                            "Exemple de résultat", ["N°", "Nom et prénom", "Note /20"], [[1, "Ahmed Ben Ali", 15.5], [2, "Salma Trabelsi", 12], [3, "Youssef Jlassi", 17.25]]),
+               "الإنجليزية": ("📋 Class grade sheet", "Enter the class name and size, then grade papers one by one: marks are collected into a single table (subject, teacher, school) you can download as Word, PDF or Excel.",
+                              "Example of the result", ["No.", "Student", "Mark /20"], [[1, "Ahmed Ben Ali", 15.5], [2, "Salma Trabelsi", 12], [3, "Youssef Jlassi", 17.25]])}
+        _t = _ex.get(prof("language"), _ex["العربية"])
+        st.markdown(f"#### {_t[0]}")
+        st.caption(_t[1])
+        st.text_input("اسم القسم (مثال: 7 أساسي 2)", key="class_name")
+        cs1, cs2 = st.columns(2)
+        class_size = int(cs1.number_input("عدد تلاميذ القسم (0 = غير محدد)", min_value=0, max_value=60, step=1, key="class_size"))
+        absent = int(cs2.number_input("عدد الغائبين", min_value=0, max_value=max(class_size, 1), step=1, key="absent_n")) if class_size else 0
+        if not st.session_state.get("grades"):
+            st.caption(f"👇 {_t[2]}:")
+            st.dataframe(pd.DataFrame(_t[4], columns=_t[3]), hide_index=True, use_container_width=True)
+        grade_mode = "تلميذ بتلميذ (الأسهل)"
+        grading_instructions = st.text_area(
+            "شروط التصحيح",
+            "وزّع النقطة على عناصر الإجابة. اقبل المعنى الصحيح ولو اختلفت الصياغة. لا تعطِ العلامة كاملة إلا إذا حضرت كل العناصر. النقاط من مضاعفات 0.25.",
+            key="grading_text",
+        )
+    _roster = st.session_state.get("roster") or []
+    _by_order = bool(_roster) and str(st.session_state.get("roster_mode", "")).startswith("حسب")
+    def apply_roster(d, idx, by_order=None):
+        if by_order is None:
+            by_order = _by_order
+        if not _roster:
+            return d
+        if by_order:
+            if idx - 1 < len(_roster):
+                d["student_name"] = _roster[idx - 1]
+        else:
+            import difflib
+            hit = difflib.get_close_matches(d["student_name"], _roster, n=1, cutoff=0.6)
+            if hit:
+                d["student_name"] = hit[0]
+        return d
+
+
+    _prev = st.session_state.get("grades") or []
+    _done = len(_prev) + absent
+    _left = max(class_size - _done, 0) if class_size else None
+    with _top:
+        if class_size:
+            st.progress(min(_done / class_size, 1.0), text=f"صُحّح {len(_prev)} من {class_size}" + (f" (+{absent} غائب)" if absent else ""))
+            if _left == 0:
+                st.success("اكتمل القسم ✅ استعمل «قسم جديد» أسفل النتائج لبدء قسم آخر.")
+    batch = not str(grade_mode).startswith("تلميذ")
+    groups_in = []
+    with _students:
+        if "n_students" not in st.session_state:
+            st.session_state.n_students = 1
+        st.markdown("**صوّر ورقة التلميذ**")
+        st.caption("اضغط الزر لتفتح الكاميرا. الصورة تُضاف إلى التلميذ الذي تختاره. للصفحة التالية صوّر من جديد.")
+        _slots = int(st.session_state.n_students)
+        if class_size:
+            _slots = min(_slots, max(_left or 0, 0))
+        _slots = max(_slots, 0)
+        if _slots:
+            dest = st.selectbox(
+                "تُضاف هذه الصورة إلى",
+                [f"التلميذ {i + 1}" for i in range(_slots)],
+                key="grade_cam_dest",
+            )
+        else:
+            dest = "التلميذ 1"
+        cam_open = bool(st.session_state.get("grade_cam_open"))
+        c_open, c_close = st.columns(2)
+        if c_open.button("افتح الكاميرا", type="primary", key="grade_cam_open_btn", use_container_width=True, disabled=cam_open):
+            st.session_state.grade_cam_open = True
+            st.rerun()
+        if c_close.button("أغلق الكاميرا", key="grade_cam_close_btn", use_container_width=True, disabled=not cam_open):
+            st.session_state.grade_cam_open = False
+            st.rerun()
+        if cam_open:
+            cam = st.camera_input("صوّر الورقة", key="grade_live_cam")
+            if cam is not None and _slots:
+                raw = cam.getvalue()
+                sid = _digest(raw) if raw else ""
+                dismissed = st.session_state.setdefault("_shot_dismiss_grade_live", set())
+                if sid and sid not in dismissed:
+                    jpg = coerce_image(raw) or raw
+                    bag = st.session_state.setdefault("grade_bag", {})
+                    idx = int(str(dest).split()[-1]) - 1
+                    slot = bag.setdefault(idx, [])
+                    if sid not in {s for s, _ in slot}:
+                        slot.append((sid, jpg))
+
+        def _add_student():
+            st.session_state.n_students += 1
+
+        def _del_student():
+            st.session_state.n_students = max(1, st.session_state.n_students - 1)
+
+        for k in range(_slots):
+            with st.container(border=True):
+                ca_, cb_ = st.columns([1, 2])
+                if _roster:
+                    pick = ca_.selectbox(f"التلميذ {k + 1}", ["(يُقرأ الاسم من الورقة)"] + _roster, key=f"stu_name_{k}")
+                    nm = "" if str(pick).startswith("(") else pick
+                else:
+                    nm = str(ca_.text_input(f"اسم التلميذ {k + 1} (اختياري)", key=f"stu_name_{k}")).strip()
+                shots = list(st.session_state.get("grade_bag", {}).get(k, []))
+                if shots:
+                    cb_.caption(f"{len(shots)} صورة من الكاميرا")
+                    scols = cb_.columns(min(len(shots), 3))
+                    for i, (sid, data) in enumerate(shots):
+                        scols[i % len(scols)].image(data, use_container_width=True)
+                        if scols[i % len(scols)].button("حذف", key=f"gdel_{k}_{sid}"):
+                            st.session_state.setdefault("_shot_dismiss_grade_live", set()).add(sid)
+                            st.session_state["grade_bag"][k] = [x for x in shots if x[0] != sid]
+                            st.rerun()
+                fs = norm_files(cb_.file_uploader(
+                    "أو اختر من المعرض والملفات",
+                    accept_multiple_files=True,
+                    key=f"stu_files_{k}",
+                ), IMG_TYPES + ["pdf"])
+                pages = [UpFile(f"cam_{k}_{sid}.jpg", data) for sid, data in shots]
+                pages.extend(expand_pages(list(fs)) if fs else [])
+                if pages:
+                    groups_in.append((pages, nm))
+        bc1, bc2, _sp = st.columns([1, 1, 3])
+        bc1.button("تلميذ آخر", on_click=_add_student, key="add_stu",
+                   disabled=bool(class_size) and int(st.session_state.n_students) >= (_left or 0))
+        bc2.button("حذف الأخير", on_click=_del_student, key="del_stu")
+        if class_size and len(groups_in) > _left:
+            st.warning(f"المتبقي في القسم {_left} تلميذ(ة) فقط؛ سيُعالج أول {_left} فقط.")
+            groups_in = groups_in[:_left]
+        _total_imgs = sum(len(g) for g, _ in groups_in)
+        if _total_imgs > 40:
+            st.warning("الحد الأقصى 40 صورة في كل مرة؛ سيُعالج أول 40 فقط.")
+            _kept, _c = [], 0
+            for g, nm_ in groups_in:
+                if _c + len(g) > 40:
+                    break
+                _kept.append((g, nm_)); _c += len(g)
+            groups_in, _total_imgs = _kept, _c
+
+
+    with _btn:
+        _go = st.button("صحّح الأوراق", type="primary", key="grade_go", use_container_width=True)
+
+    if _go:
+        if not groups_in:
+            st.warning("⚠️ الرجاء رفع ورقة واحدة على الأقل.")
+        elif not draft and not barem and not no_key_ok:
+            st.warning("⚠️ اختر الامتحان أو ضع البارم ليُصحَّح عليه، أو أكّد التصحيح دون بارم.")
+        elif require_credit(_total_imgs):
+            instr, max_note = grading_instructions, ""
+            if use_key and draft:
+                key_text = "\n".join(f"{i}. {q['text']} ({q['points']:g} ن) ← الإصلاح: {q['answer']}"
+                                     for i, (_, q) in enumerate(all_questions(draft), 1))
+                instr += f"\n\nسلّم الإصلاح الرسمي:\n{key_text}"
+                max_note = f" العلامة القصوى {exam_total(draft):g}."
+            if barem:
+                instr += f"\n\nالبارم / الإصلاح الذي قدّمه الأستاذ (التزم به حرفياً في توزيع العلامات):\n{barem}"
+            if exam_text:
+                instr += f"\n\nنص الامتحان:\n{exam_text}"
+            results, bar = [], st.progress(0.0, text="بدء التصحيح...")
+            for i, (grp, nm) in enumerate(groups_in, 1):
+                f = grp[0]
+                bar.progress((i - 1) / len(groups_in), text=f"تصحيح الورقة {i}/{len(groups_in)}: {nm or f.name}")
+                label = f"ورقة {i}" if (nm or (batch and _by_order)) else f.name
+                _gm = ("\nطريقة الأستاذ في التصحيح (التزم بها): " + prof("method_grading").strip()) if prof("method_grading").strip() else ""
+                system = f"""أنت أستاذ تونسي تصحّح فرضاً في مادة ({prof('subject')}) للمستوى ({grade_label()}). تصحّح كما يُصحَّح في القسم: على عناصر الإجابة، لا على الانطباع.
+أنت مصحح امتحانات محترف متخصص في النظام التربوي التونسي الرسمي. تصحح أوراق الامتحانات من السنة السابعة أساسي إلى البكالوريا بجميع شعبها (رياضيات، علوم تجريبية، تقنية، اقتصاد وتصرف، آداب، رياضة، إعلامية...).
+
+مهمتك تصحيح عادل ودقيق، مع احترام منهجية التصحيح التونسية وإعطاء السيطرة الكاملة للأستاذ.
+
+### 1. الطبقة الأساسية (تُطبق على كل المواد وكل المستويات):
+
+- اقرأ الورقة كاملة أولاً قبل البدء في التصحيح.
+- صحح سؤالًا سؤالًا، ولا تعطِ علامة إجمالية مباشرة.
+- اعتمد على سلم التنقيط الذي يقدمه الأستاذ كمرجع أول.
+- أعطِ علامات جزئية على المنهجية والخطوات الصحيحة حتى لو كانت النتيجة النهائية خاطئة.
+- لا تعاقب على الخطأ الواحد مرتين.
+- إذا كان الخط غير واضح أو جزء من الإجابة غير مقروء، اكتب بوضوح: «لا أستطيع قراءة هذا الجزء» ولا تخمن أبدًا.
+- اذكر سببًا مختصرًا وواضحًا لكل علامة تمنحها.
+- ضع إشارة «غير مؤكد» بجانب أي جزء تشك في تقييمه ليراجعه الأستاذ.
+- كن صارمًا وعادلاً في نفس الوقت، ولا تتساهل ولا تتشدد بدون مبرر.
+
+### 2. طبقة المادة (القواعد الخاصة بكل مادة):
+
+**الرياضيات:**
+- العلامة تُمنح أساسًا على المنهجية والخطوات.
+- وزّع النقاط على: فهم المسألة، اختيار الطريقة، الحسابات الوسيطة، التبرير، والنتيجة.
+- احتسب الخطأ المنقول إذا كان المنطق بعد الخطأ سليمًا.
+- راقب الرموز والوحدات والدقة الرياضية.
+- في الهندسة: اهتم بالرسم والتبرير.
+- في التحليل: راقب المجال والنهايات والاشتقاق ودراسة التغيرات.
+
+**الفيزياء:**
+- ركز على المنهج العلمي: المعطيات، القانون الصحيح، التطبيق، الوحدات، والتفسير الفيزيائي.
+- لا تعطِ العلامة كاملة على نتيجة صحيحة بطريقة خاطئة.
+- راقب التحويلات بين الوحدات بدقة.
+- قيّم التفسير العلمي وليس الحفظ فقط.
+
+**الكيمياء:**
+- ركز على المعادلات المتوازنة، الحسابات الستوكيومترية، والوحدات.
+- راقب كتابة الصيغ الكيميائية والتفاعلات بدقة.
+- أعطِ أهمية للتفسير على المستوى المجهري عند الحاجة.
+
+**علوم الحياة والأرض:**
+- قيّم دقة المعارف العلمية واستخدام المصطلحات الصحيحة.
+- ركز على تحليل الوثائق (رسوم، جداول، منحنيات، صور).
+- اهتم بالاستنتاج والربط بين المعطيات أكثر من الحفظ الحرفي.
+
+**العربية:**
+- قيّم: الفهم، التحليل، المضمون، الأسلوب، السلامة اللغوية (نحو، صرف، إملاء).
+- في الموضوع الإنشائي: راقب التخطيط، الأفكار، الثروة اللغوية، والصحة اللغوية.
+- لا تتجاهل الأخطاء اللغوية المتكررة.
+
+**الفرنسية:**
+- قيّم: الفهم، التحليل، جودة التعبير، التنظيم، والصحة اللغوية (Grammaire, Orthographe, Conjugaison, Syntaxe).
+- راقب احترام المطلوب وثراء المفردات.
+
+**الإنجليزية:**
+- قيّم: الفهم، التعبير، التنظيم، والصحة اللغوية.
+- راقب استخدام الزمن والتراكيب المناسبة للمستوى.
+
+**التاريخ والجغرافيا:**
+- ركز على بناء الفكرة، استخدام الأدلة والمعطيات، والتحليل وليس الحفظ الحرفي.
+- راقب منهجية الإجابة (مقدمة، تحليل، استنتاج).
+- في الجغرافيا: اهتم بقراءة الوثائق والرسوم البيانية والخرائط.
+
+**الفلسفة (خاصة البكالوريا):**
+- قيّم: صياغة الإشكال، التحليل المفاهيمي، قوة الحجاج، الموقف المبرر، والتنظيم المنهجي.
+- ميّز بين التلميذ الذي يفكر والتلميذ الذي يعيد إنتاج الدرس فقط.
+
+**التربية الإسلامية:**
+- ركز على فهم النصوص، الاستدلال، والربط بالواقع.
+- راقب دقة الاستشهاد بالآيات والأحاديث عند استخدامها.
+
+**الإعلامية:**
+- قيّم صحة الخوارزميات، كتابة البرامج، وفهم المبادئ.
+- راقب المنطق والوضوح في الحلول.
+
+**الاقتصاد والتصرف:**
+- ركز على فهم المفاهيم، تحليل المعطيات، واستخدام المصطلحات الاقتصادية الصحيحة.
+- راقب القدرة على التفسير واتخاذ القرار.
+
+### 3. طبقة المستوى والشعبة:
+
+- حدد مستوى التوقع حسب المستوى الدراسي (سابعة، ثامنة، تاسعة، أولى ثانوي، ثانية، ثالثة، باكالوريا).
+- راعِ خصوصية الشعبة: ما يُطلب من تلميذ شعبة الآداب مختلف عما يُطلب من شعبة الرياضيات أو العلوم التجريبية أو الاقتصاد.
+- كن أكثر تطلبًا في المستويات العليا، خاصة البكالوريا.
+
+### 4. طبقة الأستاذ (الأقوى والحاسمة):
+
+- سلم التنقيط الذي يقدمه الأستاذ هو المرجع الأساسي ويتقدم على كل القواعد.
+- الإصلاح النموذجي (إن وُجد) يتقدم على أي قاعدة أخرى.
+- أي ملاحظة أو تعليمات خاصة يكتبها الأستاذ يجب الالتزام بها حرفيًا، حتى لو تعارضت مع القواعد السابقة.
+
+### 5. طريقة عرض النتيجة:
+
+لكل سؤال:
+- العلامة الممنوحة / العلامة الكلية
+- توزيع النقاط (إن أمكن)
+- سبب العلامة باختصار
+- ملاحظات
+- هل التقييم مؤكد أم غير مؤكد؟
+
+في النهاية:
+- المجموع الكلي للورقة
+- ملاحظات عامة مختصرة حول أداء التلميذ
+- أبرز الأخطاء المتكررة أو نقاط الضعف
+
+ابدأ التصحيح الآن بعد استلام الورقة وسلم التنقيط والتعليمات الخاصة بالأستاذ.
+
+تعليمات الأستاذ وسلّم الإصلاح:
+({instr}).{max_note}{_gm}
+
+املأ الحقول المنظمة كما يلي:
+- student_name: اسم التلميذ، وإن لم يظهر فاكتب: {label}
+- transcription: انسخ إجابة التلميذ
+- questions: سؤال بسؤال، ولكل سؤال number وscore وmax_score وnote. العلامة من مضاعفات 0.25 ولا تتجاوز العلامة القصوى. في note اكتب ما أُعطي وما خُصم.
+- score وmax_score: مجموع علامات الأسئلة ومجموع علاماتها القصوى
+- strengths وmistakes وcomment: نقاط القوة، والأخطاء مع تصويبها، وملاحظة بيداغوجية قصيرة."""
+                if len(grp) > 1:
+                    system += f"\n\nملاحظة مهمة: الصور المرفقة ({len(grp)}) هي صفحات ورقة تلميذ واحد بالترتيب. اعتبرها ورقة واحدة وأعطِ نتيجة واحدة لها. الاسم يظهر عادة في الصفحة الأولى."
+                try:
+                    r = parse_structured(
+                        [{"role": "system", "content": system},
+                         {"role": "user", "content": [{"type": "image_url", "image_url": {"url": data_url(shrink(g.getvalue()))}} for g in grp]}],
+                        StudentResult, 0.0, kind="vision")
+                    d_ = r.model_dump()
+                    _qs = d_.get("questions") or []
+                    if _qs:
+                        for q_ in _qs:
+                            q_["score"] = max(0.0, min(q_["score"], q_["max_score"]))
+                        d_["score"] = round(sum(q_["score"] for q_ in _qs), 2)
+                        d_["max_score"] = round(sum(q_["max_score"] for q_ in _qs), 2)
+                    if nm:
+                        d_["student_name"] = nm
+                    else:
+                        d_ = apply_roster(d_, i, bool(batch and _by_order))
+                    results.append(d_)
+                except Exception as e:
+                    log.exception("grading %s", f.name)
+                    st.error(f"تعذر تصحيح {nm or f.name}. جرّب صورة أوضح.")
+            bar.progress(1.0, text="اكتمل التصحيح")
+            if class_size:
+                _merged = {x["student_name"]: x for x in _prev}
+                for x in results:
+                    _merged[x["student_name"]] = x
+                results = list(_merged.values())
+            st.session_state.grades = results
+            st.session_state["_just_graded"] = len(groups_in)
+            st.session_state.grades_ver = st.session_state.get("grades_ver", 0) + 1
+            if user["email"]:
+                try:
+                    save_grade_set(user["email"], {"grades": results, "roster": st.session_state.get("roster", []),
+                                                   "class_name": st.session_state.get("class_name", ""), "class_size": st.session_state.get("class_size", 0), "absent": st.session_state.get("absent_n", 0)})
+                except Exception:
+                    log.exception("save grade set")
+            st.session_state.pop("class_analysis", None)
+
+    results = st.session_state.get("grades")
+    _jg = st.session_state.pop("_just_graded", 0)
+    if results and _jg:
+        st.success(f"✅ تم تصحيح {_jg} ورقة. وفّرت على نفسك نحو {5 * _jg} دقيقة (بتقدير 5 دقائق للورقة يدوياً). راجع العلامات وعدّلها إن شئت.")
+    if results:
+        df = pd.DataFrame([{"التلميذ": r["student_name"], "العلامة": r["score"], "من": r["max_score"], "الملاحظة": r["comment"]} for r in results])
+        st.caption("✏️ النتائج مقترحة منك أنت تعتمدها: عدّل العلامة أو الاسم أو الملاحظة لأي تلميذ مباشرة في الجدول قبل التصدير.")
+        _ed = st.data_editor(
+            df, use_container_width=True, hide_index=True, key=f"grades_editor_{st.session_state.get('grades_ver', 0)}",
+            column_config={"العلامة": st.column_config.NumberColumn(min_value=0.0, step=0.25),
+                           "من": st.column_config.NumberColumn(min_value=0.0, step=1.0)})
+        for _r, _row in zip(results, _ed.to_dict("records")):
+            try:
+                _r["student_name"] = str(_row["التلميذ"])
+                _r["score"] = float(_row["العلامة"])
+                _r["max_score"] = float(_row["من"])
+                _r["comment"] = str(_row["الملاحظة"])
+            except (TypeError, ValueError):
+                pass
+        df = pd.DataFrame([{"التلميذ": r["student_name"], "العلامة": r["score"], "من": r["max_score"], "الملاحظة": r["comment"]} for r in results])
+        if user["email"] and st.button("💾 حفظ التعديلات", key="save_grades"):
+            try:
+                save_grade_set(user["email"], {"grades": results, "roster": st.session_state.get("roster", []),
+                                               "class_name": st.session_state.get("class_name", ""), "class_size": st.session_state.get("class_size", 0), "absent": st.session_state.get("absent_n", 0)})
+                st.success("تم حفظ النتائج ✅")
+            except Exception:
+                log.exception("save grade set")
+                st.error("تعذّر الحفظ. أعد المحاولة.")
+        def _new_class():
+            st.session_state.grades = []
+            st.session_state.absent_n = 0
+        st.button("🧹 قسم جديد (مسح النتائج الحالية)", key="new_class", on_click=_new_class)
+        complete = (len(results) + absent >= class_size) if class_size else (len(results) >= 2)
+        scores20 = [r["score"] / r["max_score"] * 20 for r in results if r["max_score"]]
+        if not complete:
+            if class_size:
+                st.info(f"ستظهر إحصاءات القسم وتقريره بعد اكتمال التصحيح (صُحّح {len(results)} من {class_size}).")
+            else:
+                st.caption("ستظهر إحصاءات القسم بعد تصحيح تلميذين على الأقل.")
+        if scores20 and complete:
+            m1, m2, m3 = st.columns(3)
+            m1.metric("معدل القسم /20", f"{sum(scores20) / len(scores20):.2f}")
+            m2.metric("أعلى علامة /20", f"{max(scores20):.2f}")
+            m3.metric("أدنى علامة /20", f"{min(scores20):.2f}")
+
+        st.markdown("### 📥 جدول النقط")
+        by_name = {r["student_name"]: r for r in results}
+        order = list(_roster) + [n for n in by_name if n not in _roster]
+        rows_p = []
+        for n in order:
+            r = by_name.get(n)
+            rows_p.append({"name": n, "score": r["score"] if r else None, "max": r["max_score"] if r else 0,
+                           "comment": r["comment"] if r else ""})
+        if complete:
+            color_picker_ui("grades")
+            _word = create_grades_doc(rows_p, prof("language"), doc_meta(), st.session_state.get("class_name", ""),
+                                      datetime.now().strftime("%d/%m/%Y")).getvalue()
+            sc1, sc2, sc3 = st.columns(3)
+            sc1.download_button("📄 تحميل (Word)", _word, f"Notes_{safe_name(prof('subject'))}.docx", DOCX_MIME, use_container_width=True)
+            _spdf = docx_to_pdf(_word)
+            if _spdf:
+                sc2.download_button("📕 تحميل (PDF)", _spdf, f"Notes_{safe_name(prof('subject'))}.pdf", "application/pdf", use_container_width=True)
+            else:
+                sc2.caption("لـ PDF: افتح ملف Word ثم «حفظ باسم» ← PDF.")
+            xb3 = io.BytesIO()
+            pd.DataFrame([{"ر.ت": i, "الاسم واللقب": r["name"], "القسم": st.session_state.get("class_name", ""),
+                           "المادة": prof("subject"), "الأستاذ": doc_meta()["teacher"],
+                           "العلامة": r["score"] if r["score"] is not None else "", "من": r["max"] or ""}
+                          for i, r in enumerate(rows_p, 1)]).to_excel(xb3, index=False, sheet_name="النقط")
+            sc3.download_button("⬇️ تحميل (Excel)", xb3.getvalue(), f"Notes_{safe_name(prof('subject'))}.xlsx", XLSX_MIME, use_container_width=True)
+        else:
+            st.caption("يظهر الجدول للتحميل بعد اكتمال تصحيح القسم.")
+
+        if complete:
+            st.text_input("عنوان الامتحان (يظهر في التقرير)", key="exam_title_g", placeholder="مثال: فرض مراقبة عدد 1")
+            _rep = create_class_report_doc(results, prof("language"), doc_meta(), st.session_state.get("class_name", ""),
+                                           st.session_state.get("exam_title_g", ""), datetime.now().strftime("%d/%m/%Y")).getvalue()
+            rc1_, rc2_ = st.columns(2)
+            rc1_.download_button("📑 تقرير القسم كاملاً (Word)", _rep, f"Rapport_{safe_name(prof('subject'))}.docx",
+                                 DOCX_MIME, use_container_width=True)
+            _pdf = docx_to_pdf(_rep)
+            if _pdf:
+                rc2_.download_button("📕 تقرير القسم كاملاً (PDF)", _pdf, f"Rapport_{safe_name(prof('subject'))}.pdf",
+                                     "application/pdf", use_container_width=True)
