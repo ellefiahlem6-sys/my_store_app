@@ -1881,18 +1881,1610 @@ PROGRAMMES["التصرف"] = {
 # --- 2ème / 3ème secondaire : عناوين دروس منشورة حسب البرنامج ---
 
 _P23 = {'الرياضيات': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['Calcul dans IR', 'Équations et inéquations du second degré', "Systèmes d'équations linéaires", 'Polynômes', 'Arithmétique', 'Calcul vectoriel', 'Barycentre', 'Translations', 'Homothéties', 'Rotations', 'Suites arithmétiques', 'Suites géométriques', 'Généralités sur les fonctions', 'Fonctions trinômes et fonctions homographiques', 'Trigonométrie', 'Géométrie analytique', 'Produit scalaire', "Géométrie dans l'espace", 'Statistiques']}, 'علوم تجريبية': {'دروس البرنامج': ['Calcul dans IR', 'Équations et inéquations du second degré', "Systèmes d'équations linéaires", 'Polynômes', 'Arithmétique', 'Calcul vectoriel', 'Barycentre', 'Translations', 'Homothéties', 'Rotations', 'Suites arithmétiques', 'Suites géométriques', 'Généralités sur les fonctions', 'Fonctions trinômes et fonctions homographiques', 'Trigonométrie', 'Géométrie analytique', 'Produit scalaire', "Géométrie dans l'espace", 'Statistiques']}, 'علوم الإعلامية': {'دروس البرنامج': ['Calcul dans IR', 'Équations et inéquations du second degré', "Systèmes d'équations linéaires", 'Polynômes', 'Arithmétique', 'Calcul vectoriel', 'Barycentre', 'Translations', 'Homothéties', 'Rotations', 'Suites arithmétiques', 'Suites géométriques', 'Généralités sur les fonctions', 'Fonctions trinômes et fonctions homographiques', 'Trigonométrie', 'Géométrie analytique', 'Produit scalaire', "Géométrie dans l'espace", 'Statistiques']}, 'تقنية': {'دروس البرنامج': ['Calcul dans IR', 'Équations et inéquations du second degré', "Systèmes d'équations linéaires", 'Polynômes', 'Arithmétique', 'Calcul vectoriel', 'Barycentre', 'Translations', 'Homothéties', 'Rotations', 'Suites arithmétiques', 'Suites géométriques', 'Généralités sur les fonctions', 'Fonctions trinômes et fonctions homographiques', 'Trigonométrie', 'Géométrie analytique', 'Produit scalaire', "Géométrie dans l'espace", 'Statistiques']}, 'اقتصاد وتصرف': {'دروس البرنامج': ['Les pourcentages', 'Proportion', 'Suites arithmétiques – Suites géométriques', 'Statistiques : paramètres de position et de dispersion', 'Dénombrement', 'Problèmes du premier degré à une inconnue', 'Systèmes de deux équations linéaires à deux inconnues', 'Régionnement du plan, optimisation et systèmes à trois inconnues', 'Équations et inéquations du second degré', 'Polynômes', 'Généralités sur les fonctions', 'Fonctions de référence : x ↦ ax² + bx + c et x ↦ a/x', 'Fonctions de référence : x ↦ ax³ et x ↦ √x']}, 'آداب': {'دروس البرنامج': ["Valeur approchée, arrondi et écriture scientifique d'un nombre", 'Pourcentages et proportions', 'Suites arithmétiques et suites géométriques', 'Equations et inéquations du premier degré à une inconnue réelle', 'Systèmes de deux équations linéaires à deux inconnues réelles', 'Fonctions affines par intervalles', 'Inéquation linéaire du premier degré à deux inconnues réelles', 'Fonctions du type x ↦ ax², x ↦ (x-a)² + b et x ↦ a/x + b', "Paramètres de position d'une série statistique à une variable", "Paramètres de dispersion d'une série statistique", "Représentations graphiques d'une série statistique"]}, 'رياضة': {}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['Généralités sur les fonctions', 'Continuité', 'Limites et continuité', 'Limites et comportement asymptotique', 'Dérivabilité', 'Applications de la dérivation – Étude de fonctions', 'Fonctions trigonométriques', 'Suites réelles – Suites arithmétiques et géométriques', 'Limites de suites réelles', 'Produit scalaire dans le plan', 'Angles orientés', 'Trigonométrie', 'Nombres complexes', "Géométrie dans l'espace – Vecteurs de l'espace", "Produit scalaire dans l'espace", 'Équations de droites et de plans', 'Dénombrement', 'Statistiques', 'Probabilités', 'Produit vectoriel – Produit mixte', "Systèmes d'équations linéaires", 'La logique mathématique', 'Arithmétique', 'Systèmes de numération']}, 'رياضيات': {'دروس البرنامج': ['Généralités sur les fonctions', 'Limites et continuité', 'Dérivabilité', 'Étude de fonctions', 'Fonctions trigonométriques', 'Suites réelles', 'Limites de suites réelles', 'Statistiques', 'Probabilités', 'Produit scalaire dans le plan', 'Angles orientés et trigonométrie', 'Barycentre', 'Rotations', 'Nombres complexes', 'Dénombrement', 'Divisibilité dans ℕ', 'Nombres premiers', "Produit scalaire dans l'espace", "Produit vectoriel dans l'espace"]}, 'علوم تجريبية': {'دروس البرنامج': ['Généralités sur les fonctions', 'Continuité', 'Limites et continuité', 'Limites et comportement asymptotique', 'Dérivabilité', 'Applications de la dérivation – Étude de fonctions', 'Fonctions trigonométriques', 'Suites réelles – Suites arithmétiques et géométriques', 'Limites de suites réelles', 'Produit scalaire dans le plan', 'Angles orientés', 'Trigonométrie', 'Nombres complexes', "Géométrie dans l'espace – Vecteurs de l'espace", "Produit scalaire dans l'espace", 'Équations de droites et de plans', 'Dénombrement', 'Statistiques', 'Probabilités', 'Produit vectoriel – Produit mixte', "Systèmes d'équations linéaires", 'La logique mathématique', 'Arithmétique', 'Systèmes de numération']}, 'تقنية': {'دروس البرنامج': ['Généralités sur les fonctions', 'Continuité', 'Limites et continuité', 'Limites et comportement asymptotique', 'Dérivabilité', 'Applications de la dérivation – Étude de fonctions', 'Fonctions trigonométriques', 'Suites réelles – Suites arithmétiques et géométriques', 'Limites de suites réelles', 'Produit scalaire dans le plan', 'Angles orientés', 'Trigonométrie', 'Nombres complexes', "Géométrie dans l'espace – Vecteurs de l'espace", "Produit scalaire dans l'espace", 'Équations de droites et de plans', 'Dénombrement', 'Statistiques', 'Probabilités', 'Produit vectoriel – Produit mixte', "Systèmes d'équations linéaires", 'La logique mathématique', 'Arithmétique', 'Systèmes de numération']}, 'علوم الإعلامية': {'دروس البرنامج': ['Généralités sur les fonctions', 'Continuité', 'Limites et continuité', 'Limites et comportement asymptotique', 'Dérivabilité', 'Applications de la dérivation – Étude de fonctions', 'Fonctions trigonométriques', 'Suites réelles – Suites arithmétiques et géométriques', 'Limites de suites réelles', 'Produit scalaire dans le plan', 'Angles orientés', 'Trigonométrie', 'Nombres complexes', "Géométrie dans l'espace – Vecteurs de l'espace", "Produit scalaire dans l'espace", 'Équations de droites et de plans', 'Dénombrement', 'Statistiques', 'Probabilités', 'Produit vectoriel – Produit mixte', "Systèmes d'équations linéaires", 'La logique mathématique', 'Arithmétique', 'Systèmes de numération']}, 'اقتصاد وتصرف': {'دروس البرنامج': ['Statistiques à une variable', 'Séries statistiques à deux caractères', 'Suites réelles', 'Dénombrement', 'Probabilité', 'Initiation aux graphes', "Systèmes d'équations linéaires", 'Généralités sur les fonctions', 'Limite finie en un point et continuité', 'Extension de la notion de limite et branches infinies', 'Dérivation', "Exemples d'études de fonctions", 'Fonctions trigonométriques', 'Polynômes', 'Équations et inéquations du second degré', 'Inéquations à deux inconnues et programmation linéaire']}, 'آداب': {'دروس البرنامج': ['Problèmes du second degré', 'Dérivabilité et étude de fonctions', 'Suites arithmétiques, géométriques et récurrentes', 'Séries statistiques à un caractère', 'Séries statistiques à deux caractères', 'Dénombrement', 'Probabilités']}, 'رياضة': {}}}, 'الفيزياء': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['Puissance et énergie électriques', 'Conductibilité électrique – Résistance et résistivité', "Les récepteurs passifs – Loi d'Ohm, association de résistors et loi de Joule", 'Les récepteurs actifs', "Le dipôle actif – Caractéristique d'un générateur", "Adaptation d'un récepteur à un générateur – Loi de Pouillet", 'Le courant alternatif', 'Le champ magnétique', "Les interactions mécaniques – Équilibre d'un solide soumis à des forces", "Équilibre d'un solide mobile autour d'un axe fixe", 'Mouvement du point matériel', "Pression en un point d'un liquide", "La poussée d'Archimède", 'Énergie cinétique – Énergie potentielle – Énergie mécanique', "L'énergie thermique", 'Travail et puissance', 'Réflexion de la lumière', 'Réfraction de la lumière', 'La gravitation universelle', 'La pression atmosphérique', "Un modèle de l'atome – L'élément chimique – Répartition des électrons", 'La liaison chimique', 'La classification périodique des éléments', 'La mole – Grandeurs molaires', 'La réaction chimique – Bilan de matière', 'Les électrolytes – Dissolution et précipitation', "Tests d'identification de quelques ions", "Solutions aqueuses d'acide et solutions aqueuses de base", "Ionisation propre de l'eau pure – Notion de pH", 'Acides forts, acides faibles, bases fortes, bases faibles', "Réaction d'un acide fort avec une base forte en solution aqueuse", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Polymères synthétiques et naturels – Matières plastiques et environnement', 'La diode', 'Le transistor']}, 'علوم تجريبية': {'دروس البرنامج': ['Puissance et énergie électriques', 'Conductibilité électrique – Résistance et résistivité', "Les récepteurs passifs – Loi d'Ohm, association de résistors et loi de Joule", 'Les récepteurs actifs', "Le dipôle actif – Caractéristique d'un générateur", "Adaptation d'un récepteur à un générateur – Loi de Pouillet", 'Le courant alternatif', 'Le champ magnétique', "Les interactions mécaniques – Équilibre d'un solide soumis à des forces", "Équilibre d'un solide mobile autour d'un axe fixe", 'Mouvement du point matériel', "Pression en un point d'un liquide", "La poussée d'Archimède", 'Énergie cinétique – Énergie potentielle – Énergie mécanique', "L'énergie thermique", 'Travail et puissance', 'Réflexion de la lumière', 'Réfraction de la lumière', 'La gravitation universelle', 'La pression atmosphérique', "Un modèle de l'atome – L'élément chimique – Répartition des électrons", 'La liaison chimique', 'La classification périodique des éléments', 'La mole – Grandeurs molaires', 'La réaction chimique – Bilan de matière', 'Les électrolytes – Dissolution et précipitation', "Tests d'identification de quelques ions", "Solutions aqueuses d'acide et solutions aqueuses de base", "Ionisation propre de l'eau pure – Notion de pH", 'Acides forts, acides faibles, bases fortes, bases faibles', "Réaction d'un acide fort avec une base forte en solution aqueuse", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Polymères synthétiques et naturels – Matières plastiques et environnement', 'La diode', 'Le transistor']}, 'علوم الإعلامية': {'دروس البرنامج': ['Puissance et énergie électriques', 'Conductibilité électrique – Résistance et résistivité', "Les récepteurs passifs – Loi d'Ohm, association de résistors et loi de Joule", 'Les récepteurs actifs', "Le dipôle actif – Caractéristique d'un générateur", "Adaptation d'un récepteur à un générateur – Loi de Pouillet", 'Le courant alternatif', 'Le champ magnétique', "Les interactions mécaniques – Équilibre d'un solide soumis à des forces", "Équilibre d'un solide mobile autour d'un axe fixe", 'Mouvement du point matériel', "Pression en un point d'un liquide", "La poussée d'Archimède", 'Énergie cinétique – Énergie potentielle – Énergie mécanique', "L'énergie thermique", 'Travail et puissance', 'Réflexion de la lumière', 'Réfraction de la lumière', 'La gravitation universelle', 'La pression atmosphérique', "Un modèle de l'atome – L'élément chimique – Répartition des électrons", 'La liaison chimique', 'La classification périodique des éléments', 'La mole – Grandeurs molaires', 'La réaction chimique – Bilan de matière', 'Les électrolytes – Dissolution et précipitation', "Tests d'identification de quelques ions", "Solutions aqueuses d'acide et solutions aqueuses de base", "Ionisation propre de l'eau pure – Notion de pH", 'Acides forts, acides faibles, bases fortes, bases faibles', "Réaction d'un acide fort avec une base forte en solution aqueuse", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Polymères synthétiques et naturels – Matières plastiques et environnement', 'La diode', 'Le transistor']}, 'تقنية': {'دروس البرنامج': ['Puissance et énergie électriques', 'Conductibilité électrique – Résistance et résistivité', "Les récepteurs passifs – Loi d'Ohm, association de résistors et loi de Joule", 'Les récepteurs actifs', "Le dipôle actif – Caractéristique d'un générateur", "Adaptation d'un récepteur à un générateur – Loi de Pouillet", 'Le courant alternatif', 'Le champ magnétique', "Les interactions mécaniques – Équilibre d'un solide soumis à des forces", "Équilibre d'un solide mobile autour d'un axe fixe", 'Mouvement du point matériel', "Pression en un point d'un liquide", "La poussée d'Archimède", 'Énergie cinétique – Énergie potentielle – Énergie mécanique', "L'énergie thermique", 'Travail et puissance', 'Réflexion de la lumière', 'Réfraction de la lumière', 'La gravitation universelle', 'La pression atmosphérique', "Un modèle de l'atome – L'élément chimique – Répartition des électrons", 'La liaison chimique', 'La classification périodique des éléments', 'La mole – Grandeurs molaires', 'La réaction chimique – Bilan de matière', 'Les électrolytes – Dissolution et précipitation', "Tests d'identification de quelques ions", "Solutions aqueuses d'acide et solutions aqueuses de base", "Ionisation propre de l'eau pure – Notion de pH", 'Acides forts, acides faibles, bases fortes, bases faibles', "Réaction d'un acide fort avec une base forte en solution aqueuse", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Polymères synthétiques et naturels – Matières plastiques et environnement', 'La diode', 'Le transistor']}, 'رياضيات': {'دروس البرنامج': ['Puissance et énergie électriques', 'Conductibilité électrique – Résistance et résistivité', "Les récepteurs passifs – Loi d'Ohm, association de résistors et loi de Joule", 'Les récepteurs actifs', "Le dipôle actif – Caractéristique d'un générateur", "Adaptation d'un récepteur à un générateur – Loi de Pouillet", 'Le courant alternatif', 'Le champ magnétique', "Les interactions mécaniques – Équilibre d'un solide soumis à des forces", "Équilibre d'un solide mobile autour d'un axe fixe", 'Mouvement du point matériel', "Pression en un point d'un liquide", "La poussée d'Archimède", 'Énergie cinétique – Énergie potentielle – Énergie mécanique', "L'énergie thermique", 'Travail et puissance', 'Réflexion de la lumière', 'Réfraction de la lumière', 'La gravitation universelle', 'La pression atmosphérique', "Un modèle de l'atome – L'élément chimique – Répartition des électrons", 'La liaison chimique', 'La classification périodique des éléments', 'La mole – Grandeurs molaires', 'La réaction chimique – Bilan de matière', 'Les électrolytes – Dissolution et précipitation', "Tests d'identification de quelques ions", "Solutions aqueuses d'acide et solutions aqueuses de base", "Ionisation propre de l'eau pure – Notion de pH", 'Acides forts, acides faibles, bases fortes, bases faibles', "Réaction d'un acide fort avec une base forte en solution aqueuse", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Polymères synthétiques et naturels – Matières plastiques et environnement', 'La diode', 'Le transistor']}, 'رياضة': {}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['Interaction électrique – Loi de Coulomb et champ électrique', 'Interaction magnétique – Le champ magnétique', 'Interaction électromagnétique – La force de Laplace', 'Interaction gravitationnelle – Champ de gravitation et champ de pesanteur', 'Interaction forte – Cohésion de la matière', 'Cinématique du point', 'Mouvements rectilignes – Uniforme, uniformément varié et sinusoïdal', 'Les lois de Newton – Relation fondamentale de la dynamique', "Énergie cinétique – Théorème de l'énergie cinétique", 'Mouvements dans un champ uniforme – Chute libre, projectile, particule chargée', "Mouvement d'une particule chargée dans un champ magnétique uniforme – Force de Lorentz", 'Les lentilles minces', "Applications des lentilles – L'œil et le microscope", "Les réactions d'oxydoréduction", "Étude de quelques réactions d'oxydoréduction – Voie humide et voie sèche", 'Les acides et les bases de Brönsted', 'Les couples acide-base et les réactions acide-base', 'Analyse des composés organiques', 'Les alcools aliphatiques saturés', 'Les acides carboxyliques aliphatiques saturés', 'Les amines aliphatiques', 'Les acides aminés aliphatiques et les protéines', 'Notion de fonction organique', "Détermination d'une quantité de matière à l'aide d'une réaction chimique – Les dosages", "Détermination d'une quantité de matière par mesure d'une grandeur physique", "Avancement d'une réaction chimique – Transformation totale et transformation limitée", "Solide en mouvement de rotation autour d'un axe fixe", "Énergie cinétique d'un solide en rotation – Chocs", 'Mouvement des satellites – Troisième loi de Kepler', "Instruments d'optique – La lunette astronomique", "L'amplificateur opérationnel", 'Dipôles électrocinétiques – Conventions et puissance', 'Dipôles électrocinétiques – Modèles de Thévenin et de Norton', 'Les portes logiques', 'La corrosion des métaux', 'Les électrolytes', 'La solubilité et la précipitation des électrolytes', "Tests d'identification de quelques ions", "L'ionisation propre de l'eau – Le pH des solutions aqueuses", "Comparaison de la force des acides et des bases d'après le pH", "Réaction d'un acide fort avec une base forte – Dosage", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Les réactions de polymérisation – Les polymères', "Travail d'une force électrique – Différence de potentiel"]}, 'علوم تجريبية': {'دروس البرنامج': ['Interaction électrique – Loi de Coulomb et champ électrique', 'Interaction magnétique – Le champ magnétique', 'Interaction électromagnétique – La force de Laplace', 'Interaction gravitationnelle – Champ de gravitation et champ de pesanteur', 'Interaction forte – Cohésion de la matière', 'Cinématique du point', 'Mouvements rectilignes – Uniforme, uniformément varié et sinusoïdal', 'Les lois de Newton – Relation fondamentale de la dynamique', "Énergie cinétique – Théorème de l'énergie cinétique", 'Mouvements dans un champ uniforme – Chute libre, projectile, particule chargée', "Mouvement d'une particule chargée dans un champ magnétique uniforme – Force de Lorentz", 'Les lentilles minces', "Applications des lentilles – L'œil et le microscope", "Les réactions d'oxydoréduction", "Étude de quelques réactions d'oxydoréduction – Voie humide et voie sèche", 'Les acides et les bases de Brönsted', 'Les couples acide-base et les réactions acide-base', 'Analyse des composés organiques', 'Les alcools aliphatiques saturés', 'Les acides carboxyliques aliphatiques saturés', 'Les amines aliphatiques', 'Les acides aminés aliphatiques et les protéines', 'Notion de fonction organique', "Détermination d'une quantité de matière à l'aide d'une réaction chimique – Les dosages", "Détermination d'une quantité de matière par mesure d'une grandeur physique", "Avancement d'une réaction chimique – Transformation totale et transformation limitée", "Solide en mouvement de rotation autour d'un axe fixe", "Énergie cinétique d'un solide en rotation – Chocs", 'Mouvement des satellites – Troisième loi de Kepler', "Instruments d'optique – La lunette astronomique", "L'amplificateur opérationnel", 'Dipôles électrocinétiques – Conventions et puissance', 'Dipôles électrocinétiques – Modèles de Thévenin et de Norton', 'Les portes logiques', 'La corrosion des métaux', 'Les électrolytes', 'La solubilité et la précipitation des électrolytes', "Tests d'identification de quelques ions", "L'ionisation propre de l'eau – Le pH des solutions aqueuses", "Comparaison de la force des acides et des bases d'après le pH", "Réaction d'un acide fort avec une base forte – Dosage", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Les réactions de polymérisation – Les polymères', "Travail d'une force électrique – Différence de potentiel"]}, 'رياضيات': {'دروس البرنامج': ['Interaction électrique – Loi de Coulomb et champ électrique', 'Interaction magnétique – Le champ magnétique', 'Interaction électromagnétique – La force de Laplace', 'Interaction gravitationnelle – Champ de gravitation et champ de pesanteur', 'Interaction forte – Cohésion de la matière', 'Cinématique du point', 'Mouvements rectilignes – Uniforme, uniformément varié et sinusoïdal', 'Les lois de Newton – Relation fondamentale de la dynamique', "Énergie cinétique – Théorème de l'énergie cinétique", 'Mouvements dans un champ uniforme – Chute libre, projectile, particule chargée', "Mouvement d'une particule chargée dans un champ magnétique uniforme – Force de Lorentz", 'Les lentilles minces', "Applications des lentilles – L'œil et le microscope", "Les réactions d'oxydoréduction", "Étude de quelques réactions d'oxydoréduction – Voie humide et voie sèche", 'Les acides et les bases de Brönsted', 'Les couples acide-base et les réactions acide-base', 'Analyse des composés organiques', 'Les alcools aliphatiques saturés', 'Les acides carboxyliques aliphatiques saturés', 'Les amines aliphatiques', 'Les acides aminés aliphatiques et les protéines', 'Notion de fonction organique', "Détermination d'une quantité de matière à l'aide d'une réaction chimique – Les dosages", "Détermination d'une quantité de matière par mesure d'une grandeur physique", "Avancement d'une réaction chimique – Transformation totale et transformation limitée", "Solide en mouvement de rotation autour d'un axe fixe", "Énergie cinétique d'un solide en rotation – Chocs", 'Mouvement des satellites – Troisième loi de Kepler', "Instruments d'optique – La lunette astronomique", "L'amplificateur opérationnel", 'Dipôles électrocinétiques – Conventions et puissance', 'Dipôles électrocinétiques – Modèles de Thévenin et de Norton', 'Les portes logiques', 'La corrosion des métaux', 'Les électrolytes', 'La solubilité et la précipitation des électrolytes', "Tests d'identification de quelques ions", "L'ionisation propre de l'eau – Le pH des solutions aqueuses", "Comparaison de la force des acides et des bases d'après le pH", "Réaction d'un acide fort avec une base forte – Dosage", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Les réactions de polymérisation – Les polymères', "Travail d'une force électrique – Différence de potentiel"]}, 'علوم الإعلامية': {'دروس البرنامج': ['Interaction électrique – Loi de Coulomb et champ électrique', 'Interaction magnétique – Le champ magnétique', 'Interaction électromagnétique – La force de Laplace', 'Interaction gravitationnelle – Champ de gravitation et champ de pesanteur', 'Interaction forte – Cohésion de la matière', 'Cinématique du point', 'Mouvements rectilignes – Uniforme, uniformément varié et sinusoïdal', 'Les lois de Newton – Relation fondamentale de la dynamique', "Énergie cinétique – Théorème de l'énergie cinétique", 'Mouvements dans un champ uniforme – Chute libre, projectile, particule chargée', "Mouvement d'une particule chargée dans un champ magnétique uniforme – Force de Lorentz", 'Les lentilles minces', "Applications des lentilles – L'œil et le microscope", "Les réactions d'oxydoréduction", "Étude de quelques réactions d'oxydoréduction – Voie humide et voie sèche", 'Les acides et les bases de Brönsted', 'Les couples acide-base et les réactions acide-base', 'Analyse des composés organiques', 'Les alcools aliphatiques saturés', 'Les acides carboxyliques aliphatiques saturés', 'Les amines aliphatiques', 'Les acides aminés aliphatiques et les protéines', 'Notion de fonction organique', "Détermination d'une quantité de matière à l'aide d'une réaction chimique – Les dosages", "Détermination d'une quantité de matière par mesure d'une grandeur physique", "Avancement d'une réaction chimique – Transformation totale et transformation limitée", "Solide en mouvement de rotation autour d'un axe fixe", "Énergie cinétique d'un solide en rotation – Chocs", 'Mouvement des satellites – Troisième loi de Kepler', "Instruments d'optique – La lunette astronomique", "L'amplificateur opérationnel", 'Dipôles électrocinétiques – Conventions et puissance', 'Dipôles électrocinétiques – Modèles de Thévenin et de Norton', 'Les portes logiques', 'La corrosion des métaux', 'Les électrolytes', 'La solubilité et la précipitation des électrolytes', "Tests d'identification de quelques ions", "L'ionisation propre de l'eau – Le pH des solutions aqueuses", "Comparaison de la force des acides et des bases d'après le pH", "Réaction d'un acide fort avec une base forte – Dosage", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Les réactions de polymérisation – Les polymères', "Travail d'une force électrique – Différence de potentiel"]}, 'تقنية': {'دروس البرنامج': ['Interaction électrique – Loi de Coulomb et champ électrique', 'Interaction magnétique – Le champ magnétique', 'Interaction électromagnétique – La force de Laplace', 'Interaction gravitationnelle – Champ de gravitation et champ de pesanteur', 'Interaction forte – Cohésion de la matière', 'Cinématique du point', 'Mouvements rectilignes – Uniforme, uniformément varié et sinusoïdal', 'Les lois de Newton – Relation fondamentale de la dynamique', "Énergie cinétique – Théorème de l'énergie cinétique", 'Mouvements dans un champ uniforme – Chute libre, projectile, particule chargée', "Mouvement d'une particule chargée dans un champ magnétique uniforme – Force de Lorentz", 'Les lentilles minces', "Applications des lentilles – L'œil et le microscope", "Les réactions d'oxydoréduction", "Étude de quelques réactions d'oxydoréduction – Voie humide et voie sèche", 'Les acides et les bases de Brönsted', 'Les couples acide-base et les réactions acide-base', 'Analyse des composés organiques', 'Les alcools aliphatiques saturés', 'Les acides carboxyliques aliphatiques saturés', 'Les amines aliphatiques', 'Les acides aminés aliphatiques et les protéines', 'Notion de fonction organique', "Détermination d'une quantité de matière à l'aide d'une réaction chimique – Les dosages", "Détermination d'une quantité de matière par mesure d'une grandeur physique", "Avancement d'une réaction chimique – Transformation totale et transformation limitée", "Solide en mouvement de rotation autour d'un axe fixe", "Énergie cinétique d'un solide en rotation – Chocs", 'Mouvement des satellites – Troisième loi de Kepler', "Instruments d'optique – La lunette astronomique", "L'amplificateur opérationnel", 'Dipôles électrocinétiques – Conventions et puissance', 'Dipôles électrocinétiques – Modèles de Thévenin et de Norton', 'Les portes logiques', 'La corrosion des métaux', 'Les électrolytes', 'La solubilité et la précipitation des électrolytes', "Tests d'identification de quelques ions", "L'ionisation propre de l'eau – Le pH des solutions aqueuses", "Comparaison de la force des acides et des bases d'après le pH", "Réaction d'un acide fort avec une base forte – Dosage", 'Structure et nomenclature des hydrocarbures aliphatiques', 'Réactions spécifiques des hydrocarbures aliphatiques', 'Les réactions de polymérisation – Les polymères', "Travail d'une force électrique – Différence de potentiel"]}, 'رياضة': {}}}, 'علوم الحياة والأرض': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['La carte topographique', 'Notions de stratigraphie : les principes de la datation relative', 'Notions de tectonique : les plis et les failles', 'La carte géologique', 'Les ressources en eau et leur exploitation', 'Une roche sédimentaire à intérêt économique : les phosphates', 'Une roche sédimentaire à intérêt économique : le pétrole', "Notion d'écosystème", 'Adaptation des êtres vivants aux facteurs climatiques', 'La répartition des végétaux en Tunisie', 'Les relations trophiques dans un écosystème', 'La production de biomasse dans un écosystème et le cycle de la matière', "Notion de développement durable : les actions de l'Homme sur les écosystèmes", 'La cellule, unité de structure des êtres vivants', "Notions d'espèce, de lignée et de caractère héréditaire", 'La reproduction conforme et son mécanisme cellulaire : la mitose', "L'information génétique : localisation et nature", 'La composition chimique des aliments et les besoins nutritifs', 'La digestion des aliments', "L'absorption intestinale et le devenir des nutriments", 'La circulation sanguine', 'La respiration : les échanges gazeux respiratoires', "L'utilisation des nutriments par la cellule : respiration cellulaire et fermentation", "L'excrétion urinaire"]}, 'علوم تجريبية': {'دروس البرنامج': ['La carte topographique', 'Notions de stratigraphie : les principes de la datation relative', 'Notions de tectonique : les plis et les failles', 'La carte géologique', 'Les ressources en eau et leur exploitation', 'Une roche sédimentaire à intérêt économique : les phosphates', 'Une roche sédimentaire à intérêt économique : le pétrole', "Notion d'écosystème", 'Adaptation des êtres vivants aux facteurs climatiques', 'La répartition des végétaux en Tunisie', 'Les relations trophiques dans un écosystème', 'La production de biomasse dans un écosystème et le cycle de la matière', "Notion de développement durable : les actions de l'Homme sur les écosystèmes", 'La cellule, unité de structure des êtres vivants', "Notions d'espèce, de lignée et de caractère héréditaire", 'La reproduction conforme et son mécanisme cellulaire : la mitose', "L'information génétique : localisation et nature", 'La composition chimique des aliments et les besoins nutritifs', 'La digestion des aliments', "L'absorption intestinale et le devenir des nutriments", 'La circulation sanguine', 'La respiration : les échanges gazeux respiratoires', "L'utilisation des nutriments par la cellule : respiration cellulaire et fermentation", "L'excrétion urinaire"]}, 'رياضيات': {'دروس البرنامج': ['La carte topographique', 'Notions de stratigraphie : les principes de la datation relative', 'Notions de tectonique : les plis et les failles', 'La carte géologique', 'Les ressources en eau et leur exploitation', 'Une roche sédimentaire à intérêt économique : les phosphates', 'Une roche sédimentaire à intérêt économique : le pétrole', "Notion d'écosystème", 'Adaptation des êtres vivants aux facteurs climatiques', 'La répartition des végétaux en Tunisie', 'Les relations trophiques dans un écosystème', 'La production de biomasse dans un écosystème et le cycle de la matière', "Notion de développement durable : les actions de l'Homme sur les écosystèmes", 'La cellule, unité de structure des êtres vivants', "Notions d'espèce, de lignée et de caractère héréditaire", 'La reproduction conforme et son mécanisme cellulaire : la mitose', "L'information génétique : localisation et nature", 'La composition chimique des aliments et les besoins nutritifs', 'La digestion des aliments', "L'absorption intestinale et le devenir des nutriments", 'La circulation sanguine', 'La respiration : les échanges gazeux respiratoires', "L'utilisation des nutriments par la cellule : respiration cellulaire et fermentation", "L'excrétion urinaire"]}, 'رياضة': {}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['La malnutrition', "Les besoins nutritionnels de l'Homme", 'La digestion des aliments', "L'absorption intestinale", 'La respiration cellulaire et la fermentation', "Les risques liés à la consommation d'aliments contaminés", 'Des microorganismes au service de la production des aliments', 'Le milieu intérieur et ses caractéristiques', "L'excrétion urinaire", 'La régulation de la glycémie', "L'information génétique : des caractères aux gènes", "L'information génétique : l'ADN, sa réplication et la mitose", "L'expression de l'information génétique : la synthèse des protéines", "L'information génétique : ses manipulations en génie génétique", "L'information génétique : origine de la diversité", "L'information génétique : sa transmission", 'Structure et composition du globe terrestre', 'La tectonique des plaques', "L'évolution biologique"]}, 'علوم تجريبية': {'دروس البرنامج': ['La malnutrition', "Les besoins nutritionnels de l'Homme", 'La digestion des aliments', "L'absorption intestinale", 'La respiration cellulaire et la fermentation', "Les risques liés à la consommation d'aliments contaminés", 'Des microorganismes au service de la production des aliments', 'Le milieu intérieur et ses caractéristiques', "L'excrétion urinaire", 'La régulation de la glycémie', "L'information génétique : des caractères aux gènes", "L'information génétique : l'ADN, sa réplication et la mitose", "L'expression de l'information génétique : la synthèse des protéines", "L'information génétique : ses manipulations en génie génétique", "L'information génétique : origine de la diversité", "L'information génétique : sa transmission", 'Structure et composition du globe terrestre', 'La tectonique des plaques', "L'évolution biologique"]}, 'رياضيات': {'دروس البرنامج': ['La malnutrition', "Les besoins nutritionnels de l'Homme", 'La digestion des aliments', "L'absorption intestinale", 'La respiration cellulaire et la fermentation', "Les risques liés à la consommation d'aliments contaminés", 'Des microorganismes au service de la production des aliments', 'Le milieu intérieur et ses caractéristiques', "L'excrétion urinaire", 'La régulation de la glycémie', "L'information génétique : des caractères aux gènes", "L'information génétique : l'ADN, sa réplication et la mitose", "L'expression de l'information génétique : la synthèse des protéines", "L'information génétique : ses manipulations en génie génétique", "L'information génétique : origine de la diversité", "L'information génétique : sa transmission", 'Structure et composition du globe terrestre', 'La tectonique des plaques', "L'évolution biologique"]}, 'رياضة': {}}}, 'اللغة العربية': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['الشعر الجاهليّ: القصيدة والقيم', 'الإيقاع في القصيدة العموديّة', 'الصورة الشعريّة: التشبيه والاستعارة والكناية', 'منهجيّة دراسة النصّ', 'التجديد في الشعر العربيّ في القرن الثاني للهجرة', 'النادرة: نوادر البخلاء للجاحظ', 'الرومنطيقيّة في الأدب العربيّ', 'المسرحيّة: خصائص النصّ المسرحيّ', 'المدح في الشعر العربيّ القديم', 'الرثاء في الشعر العربيّ القديم', 'الشعر في صدر الإسلام: شعر الدعوة']}, 'آداب': {'دروس البرنامج': ['القصيدة الجاهليّة: البنية والخصائص', 'الفخر والحماسة في الشعر الجاهليّ', 'الوصف في الشعر الجاهليّ', 'الحكمة في الشعر الجاهليّ', 'الجذر والوزن والصيغة', 'منهجيّة المقال الأدبيّ', 'التجديد في الشعر العربيّ في القرن الثاني للهجرة', 'النادرة: نوادر البخلاء للجاحظ', 'منهجيّة التحليل الأدبيّ', 'الرومنطيقيّة في الأدب العربيّ', 'الرواية: خان الخليلي لنجيب محفوظ', 'الغزل العذريّ في العصر الأمويّ', 'النقائض في العصر الأمويّ', 'الخطابة في صدر الإسلام والعصر الأمويّ']}, 'رياضيات': {'دروس البرنامج': ['الشعر الجاهليّ: القصيدة والقيم', 'الإيقاع في القصيدة العموديّة', 'الصورة الشعريّة: التشبيه والاستعارة والكناية', 'منهجيّة دراسة النصّ', 'التجديد في الشعر العربيّ في القرن الثاني للهجرة', 'النادرة: نوادر البخلاء للجاحظ', 'الرومنطيقيّة في الأدب العربيّ', 'المسرحيّة: خصائص النصّ المسرحيّ', 'المدح في الشعر العربيّ القديم', 'الرثاء في الشعر العربيّ القديم', 'الشعر في صدر الإسلام: شعر الدعوة']}, 'علوم تجريبية': {'دروس البرنامج': ['الشعر الجاهليّ: القصيدة والقيم', 'الإيقاع في القصيدة العموديّة', 'الصورة الشعريّة: التشبيه والاستعارة والكناية', 'منهجيّة دراسة النصّ', 'التجديد في الشعر العربيّ في القرن الثاني للهجرة', 'النادرة: نوادر البخلاء للجاحظ', 'الرومنطيقيّة في الأدب العربيّ', 'المسرحيّة: خصائص النصّ المسرحيّ', 'المدح في الشعر العربيّ القديم', 'الرثاء في الشعر العربيّ القديم', 'الشعر في صدر الإسلام: شعر الدعوة']}, 'علوم الإعلامية': {'دروس البرنامج': ['الشعر الجاهليّ: القصيدة والقيم', 'الإيقاع في القصيدة العموديّة', 'الصورة الشعريّة: التشبيه والاستعارة والكناية', 'منهجيّة دراسة النصّ', 'التجديد في الشعر العربيّ في القرن الثاني للهجرة', 'النادرة: نوادر البخلاء للجاحظ', 'الرومنطيقيّة في الأدب العربيّ', 'المسرحيّة: خصائص النصّ المسرحيّ', 'المدح في الشعر العربيّ القديم', 'الرثاء في الشعر العربيّ القديم', 'الشعر في صدر الإسلام: شعر الدعوة']}, 'تقنية': {'دروس البرنامج': ['الشعر الجاهليّ: القصيدة والقيم', 'الإيقاع في القصيدة العموديّة', 'الصورة الشعريّة: التشبيه والاستعارة والكناية', 'منهجيّة دراسة النصّ', 'التجديد في الشعر العربيّ في القرن الثاني للهجرة', 'النادرة: نوادر البخلاء للجاحظ', 'الرومنطيقيّة في الأدب العربيّ', 'المسرحيّة: خصائص النصّ المسرحيّ', 'المدح في الشعر العربيّ القديم', 'الرثاء في الشعر العربيّ القديم', 'الشعر في صدر الإسلام: شعر الدعوة']}, 'اقتصاد وتصرف': {'دروس البرنامج': ['الشعر الجاهليّ: القصيدة والقيم', 'الإيقاع في القصيدة العموديّة', 'الصورة الشعريّة: التشبيه والاستعارة والكناية', 'منهجيّة دراسة النصّ', 'التجديد في الشعر العربيّ في القرن الثاني للهجرة', 'النادرة: نوادر البخلاء للجاحظ', 'الرومنطيقيّة في الأدب العربيّ', 'المسرحيّة: خصائص النصّ المسرحيّ', 'المدح في الشعر العربيّ القديم', 'الرثاء في الشعر العربيّ القديم', 'الشعر في صدر الإسلام: شعر الدعوة']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['منهجيّة دراسة النصّ', 'الفكاهة والهزل في القصّ العربيّ القديم', 'أنماط الجمل: الجملة التقريريّة والجملة الإنشائيّة', 'الإنسان والمكان', 'صور ونصوص: قراءة الصورة', 'الجملة الاستفهاميّة: الأدوات والمعاني', 'شواغل المرأة بقلم المرأة', 'العدل والإنصاف', 'حرّيّة التعبير']}, 'آداب': {'دروس البرنامج': ['الشعر الأندلسيّ: البيئة والأغراض', 'الموشّح الأندلسيّ: البنية والإيقاع', 'أنماط الجمل: الجملة التقريريّة والجملة الإنشائيّة', 'منهجيّة التحليل الأدبيّ', 'المقامة: البنية السرديّة ومكوّنات القصّ', 'المقامة: الكدية والهزل والجدّ ولغة المقامة', 'المحسّنات البديعيّة: الجناس والسجع والطباق والمقابلة', 'النعت والحال', 'منهجيّة المقال الأدبيّ', 'الشعر العربيّ الحديث: من الإحياء إلى الشعر الحرّ', 'الشعر العربيّ الحديث: الرمز والأسطورة وقضايا الإنسان', 'البدل والتمييز', 'المسرحيّة: خصائص النصّ المسرحيّ', 'السلطان الحائر لتوفيق الحكيم: القضيّة والشخصيّات والدلالات']}, 'رياضيات': {'دروس البرنامج': ['منهجيّة دراسة النصّ', 'الفكاهة والهزل في القصّ العربيّ القديم', 'أنماط الجمل: الجملة التقريريّة والجملة الإنشائيّة', 'الإنسان والمكان', 'صور ونصوص: قراءة الصورة', 'الجملة الاستفهاميّة: الأدوات والمعاني', 'شواغل المرأة بقلم المرأة', 'العدل والإنصاف', 'حرّيّة التعبير']}, 'علوم تجريبية': {'دروس البرنامج': ['منهجيّة دراسة النصّ', 'الفكاهة والهزل في القصّ العربيّ القديم', 'أنماط الجمل: الجملة التقريريّة والجملة الإنشائيّة', 'الإنسان والمكان', 'صور ونصوص: قراءة الصورة', 'الجملة الاستفهاميّة: الأدوات والمعاني', 'شواغل المرأة بقلم المرأة', 'العدل والإنصاف', 'حرّيّة التعبير']}, 'علوم الإعلامية': {'دروس البرنامج': ['منهجيّة دراسة النصّ', 'الفكاهة والهزل في القصّ العربيّ القديم', 'أنماط الجمل: الجملة التقريريّة والجملة الإنشائيّة', 'الإنسان والمكان', 'صور ونصوص: قراءة الصورة', 'الجملة الاستفهاميّة: الأدوات والمعاني', 'شواغل المرأة بقلم المرأة', 'العدل والإنصاف', 'حرّيّة التعبير']}, 'تقنية': {'دروس البرنامج': ['منهجيّة دراسة النصّ', 'الفكاهة والهزل في القصّ العربيّ القديم', 'أنماط الجمل: الجملة التقريريّة والجملة الإنشائيّة', 'الإنسان والمكان', 'صور ونصوص: قراءة الصورة', 'الجملة الاستفهاميّة: الأدوات والمعاني', 'شواغل المرأة بقلم المرأة', 'العدل والإنصاف', 'حرّيّة التعبير']}, 'اقتصاد وتصرف': {'دروس البرنامج': ['منهجيّة دراسة النصّ', 'الفكاهة والهزل في القصّ العربيّ القديم', 'أنماط الجمل: الجملة التقريريّة والجملة الإنشائيّة', 'الإنسان والمكان', 'صور ونصوص: قراءة الصورة', 'الجملة الاستفهاميّة: الأدوات والمعاني', 'شواغل المرأة بقلم المرأة', 'العدل والإنصاف', 'حرّيّة التعبير']}}}, 'اللغة الفرنسية': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['Reconnaître le thème à travers le champ lexical ; familles de mots et registres de langue', "L'expression de la cause et de la conséquence", "Construire des explications : l'expression du but", "Exprimer et justifier une opinion, un sentiment : les verbes d'opinion et de subjectivité", "Établir une analogie, exprimer un contraste : la comparaison, la métaphore et l'antithèse", "L'expression de l'hypothèse et de la condition", "Exprimer et nuancer une divergence d'idées : l'opposition et la concession", 'Le texte argumentatif : thème, thèse, arguments et exemples', 'Les types de phrases et les actes de parole', 'Les mots de sens voisin, la polysémie, le sens propre et le sens figuré', "La situation d'énonciation et les indices de la présence du locuteur", 'La modalisation : exprimer son opinion et son degré de certitude', 'Le discours rapporté et les verbes introducteurs', 'Différencier récit et discours : les temps verbaux', 'Le vocabulaire mélioratif et le vocabulaire péjoratif ; dénotation et connotation', "Reconstituer un raisonnement à partir d'une information implicite : le présupposé et le sous-entendu", 'Maîtriser la technique du résumé', "Les étapes de l'argumentation et les modes de raisonnement", 'Les procédés de reprise nominale et pronominale ; la progression thématique', 'Envisager les faits dans la pensée : les modes verbaux', "L'essai : analyser la consigne, dégager la problématique, construire un plan", 'Lire une nouvelle : La Ficelle de Guy de Maupassant', 'Le portrait dans le récit', 'Le texte théâtral : les caractéristiques du genre', 'La comédie : les procédés du comique', 'Le texte poétique : la versification']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['Module 1 : Invitation au voyage', "L'expression de la cause, de la conséquence et du but", 'Produire un texte explicatif', "Module 2 : Le mythe aujourd'hui", "L'expression de la comparaison et de l'hypothèse", "L'étude de texte : lire une consigne et répondre aux questions de compréhension", 'Module 3 : Le droit à la différence', "L'expression de l'opposition et de la concession", 'Produire un texte argumentatif : exprimer une opinion, la justifier, prendre position', 'Argumenter : la concession et la réfutation', "Module de lecture : Celui qui n'avait jamais vu la mer de J.M.G. Le Clézio", 'Le texte théâtral : dialogue, didascalies et double énonciation', 'La comédie et la tragédie : le comique et le tragique', 'Le discours rapporté', "L'éloge, le pastiche et la parodie", "Module 5 : Le pouvoir de l'image", 'Les articulateurs logiques', 'Le subjonctif : formation et emplois', 'La proposition subordonnée relative', 'Le personnage de roman : portrait et caractérisation', "La poésie : versification et lecture d'un poème"]}, 'آداب': {'دروس البرنامج': ['Module 1 : Récits de voyage', "Caractériser ; employer le vocabulaire de l'affectivité", 'Distinguer temps du récit et temps du discours', "L'étude de texte : lire les consignes et rédiger les réponses", "De l'étude de texte à l'essai : analyser un sujet, élaborer un plan, rédiger", 'Module 2 : Droit à la différence', 'Le lexique : mot abstrait et mot concret, sens propre et sens figuré, synonymie, antonymie, polysémie', 'Exprimer le rapport cause / conséquence (et le but)', 'Textes explicatifs et argumentatifs : structure, liens logiques et modes de raisonnement', "Module 3 : Mythes d'hier, mythes d'aujourd'hui", "L'expression de l'hypothèse", "L'expression de l'opposition et de la concession", 'Réfuter une thèse : la réfutation et la concession', 'Le portrait et la caractérisation du personnage', "Les registres de langue, l'ironie et l'humour", "Lecture d'une œuvre intégrale : Candide de Voltaire", "L'apologue : la fable et le conte philosophique", 'Le discours rapporté : discours direct et discours indirect', 'Le dialogue argumentatif', 'Module 5 : Écrits autobiographiques', 'Nominalisation et reprise nominale', 'Forme passive, forme négative, tournure impersonnelle et présent intemporel', "La poésie lyrique : l'expression des sentiments", 'Le récit fantastique']}, 'رياضيات': {'دروس البرنامج': ['Module 1 : Invitation au voyage', "L'expression de la cause, de la conséquence et du but", 'Produire un texte explicatif', "Module 2 : Le mythe aujourd'hui", "L'expression de la comparaison et de l'hypothèse", "L'étude de texte : lire une consigne et répondre aux questions de compréhension", 'Module 3 : Le droit à la différence', "L'expression de l'opposition et de la concession", 'Produire un texte argumentatif : exprimer une opinion, la justifier, prendre position', 'Argumenter : la concession et la réfutation', "Module de lecture : Celui qui n'avait jamais vu la mer de J.M.G. Le Clézio", 'Le texte théâtral : dialogue, didascalies et double énonciation', 'La comédie et la tragédie : le comique et le tragique', 'Le discours rapporté', "L'éloge, le pastiche et la parodie", "Module 5 : Le pouvoir de l'image", 'Les articulateurs logiques', 'Le subjonctif : formation et emplois', 'La proposition subordonnée relative', 'Le personnage de roman : portrait et caractérisation', "La poésie : versification et lecture d'un poème"]}, 'علوم تجريبية': {'دروس البرنامج': ['Module 1 : Invitation au voyage', "L'expression de la cause, de la conséquence et du but", 'Produire un texte explicatif', "Module 2 : Le mythe aujourd'hui", "L'expression de la comparaison et de l'hypothèse", "L'étude de texte : lire une consigne et répondre aux questions de compréhension", 'Module 3 : Le droit à la différence', "L'expression de l'opposition et de la concession", 'Produire un texte argumentatif : exprimer une opinion, la justifier, prendre position', 'Argumenter : la concession et la réfutation', "Module de lecture : Celui qui n'avait jamais vu la mer de J.M.G. Le Clézio", 'Le texte théâtral : dialogue, didascalies et double énonciation', 'La comédie et la tragédie : le comique et le tragique', 'Le discours rapporté', "L'éloge, le pastiche et la parodie", "Module 5 : Le pouvoir de l'image", 'Les articulateurs logiques', 'Le subjonctif : formation et emplois', 'La proposition subordonnée relative', 'Le personnage de roman : portrait et caractérisation', "La poésie : versification et lecture d'un poème"]}, 'علوم الإعلامية': {'دروس البرنامج': ['Module 1 : Invitation au voyage', "L'expression de la cause, de la conséquence et du but", 'Produire un texte explicatif', "Module 2 : Le mythe aujourd'hui", "L'expression de la comparaison et de l'hypothèse", "L'étude de texte : lire une consigne et répondre aux questions de compréhension", 'Module 3 : Le droit à la différence', "L'expression de l'opposition et de la concession", 'Produire un texte argumentatif : exprimer une opinion, la justifier, prendre position', 'Argumenter : la concession et la réfutation', "Module de lecture : Celui qui n'avait jamais vu la mer de J.M.G. Le Clézio", 'Le texte théâtral : dialogue, didascalies et double énonciation', 'La comédie et la tragédie : le comique et le tragique', 'Le discours rapporté', "L'éloge, le pastiche et la parodie", "Module 5 : Le pouvoir de l'image", 'Les articulateurs logiques', 'Le subjonctif : formation et emplois', 'La proposition subordonnée relative', 'Le personnage de roman : portrait et caractérisation', "La poésie : versification et lecture d'un poème"]}, 'تقنية': {'دروس البرنامج': ['Module 1 : Invitation au voyage', "L'expression de la cause, de la conséquence et du but", 'Produire un texte explicatif', "Module 2 : Le mythe aujourd'hui", "L'expression de la comparaison et de l'hypothèse", "L'étude de texte : lire une consigne et répondre aux questions de compréhension", 'Module 3 : Le droit à la différence', "L'expression de l'opposition et de la concession", 'Produire un texte argumentatif : exprimer une opinion, la justifier, prendre position', 'Argumenter : la concession et la réfutation', "Module de lecture : Celui qui n'avait jamais vu la mer de J.M.G. Le Clézio", 'Le texte théâtral : dialogue, didascalies et double énonciation', 'La comédie et la tragédie : le comique et le tragique', 'Le discours rapporté', "L'éloge, le pastiche et la parodie", "Module 5 : Le pouvoir de l'image", 'Les articulateurs logiques', 'Le subjonctif : formation et emplois', 'La proposition subordonnée relative', 'Le personnage de roman : portrait et caractérisation', "La poésie : versification et lecture d'un poème"]}, 'اقتصاد وتصرف': {'دروس البرنامج': ['Module 1 : Invitation au voyage', "L'expression de la cause, de la conséquence et du but", 'Produire un texte explicatif', "Module 2 : Le mythe aujourd'hui", "L'expression de la comparaison et de l'hypothèse", "L'étude de texte : lire une consigne et répondre aux questions de compréhension", 'Module 3 : Le droit à la différence', "L'expression de l'opposition et de la concession", 'Produire un texte argumentatif : exprimer une opinion, la justifier, prendre position', 'Argumenter : la concession et la réfutation', "Module de lecture : Celui qui n'avait jamais vu la mer de J.M.G. Le Clézio", 'Le texte théâtral : dialogue, didascalies et double énonciation', 'La comédie et la tragédie : le comique et le tragique', 'Le discours rapporté', "L'éloge, le pastiche et la parodie", "Module 5 : Le pouvoir de l'image", 'Les articulateurs logiques', 'Le subjonctif : formation et emplois', 'La proposition subordonnée relative', 'Le personnage de roman : portrait et caractérisation', "La poésie : versification et lecture d'un poème"]}}}, 'اللغة الإنجليزية': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['Want / would like somebody to do; make, let and have somebody do', 'The present perfect simple and continuous', 'Family life and communicating with others', 'The simple past (ago, then, at that time) and the past progressive', 'Expressing future intentions: be going to and will', 'Cause and result: because, as, since, so, so … that, such … that, therefore', 'Writing as a process: the opinion paragraph', 'Countable and uncountable nouns; some, any, a little, a few, a lot of', 'Comparatives and superlatives', 'Social problems, values, rights and duties', 'Tag questions', 'The passive voice', 'Reflexive pronouns', 'Modals: obligation, prohibition, necessity and advice', 'Writing an informal letter or email of advice', 'Education and professional life', 'Expressing purpose: to, in order to, so that', 'Past habits: used to and would', 'The more … the more, more and more, adverbs of degree, not only … but also', 'Media, arts, science and technology', 'Reported speech', 'Ecology: our world, our environment', 'Health and a healthy lifestyle', 'For Arts: fairy tales, fables and keeping a diary', 'For Economics: business letters (inquiry, complaint, reply)', 'Conditional sentences: types 0, 1 and 2']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['Module 1: In time of test, family is best', 'If + present, want somebody to do, make / let / have somebody do', 'Word formation: prefixes, suffixes and compound adjectives', 'Writing an article and a speech', 'Writing a summary, a biography from notes and a survey or book account', 'Module 2: We learn to give, share and care', 'The present perfect vs. the simple past', "The emphatic form (do / did), need / needn't and phrasal verbs", 'Module 3: A change is as good as a rest', 'Comparatives and superlatives', 'The past perfect vs. the simple past; past tenses in a narrative', 'The passive voice', 'Writing a formal letter: request and complaint', 'Module 4: Science and technology: a blessing or a curse?', 'Modals: obligation, advice, possibility and deduction', 'Expressing opinion, agreeing and disagreeing', 'Module 5: Education is not filling a bucket but lighting a fire', 'Relative clauses: defining and non-defining', 'Indirect questions (reporting questions)', 'Module 6: Nature: any future without it?', 'Will vs. be going to', 'Writing a narrative: a personal experience or a fictional story', 'Past habits: used to, would and be used to', 'The future continuous and the future perfect']}, 'آداب': {'دروس البرنامج': ['Module 1: In time of test, family is best', 'If + present, want somebody to do, make / let / have somebody do', 'Word formation: prefixes, suffixes and compound adjectives', 'Writing an article and a speech', 'Writing a summary, a biography from notes and a survey or book account', 'Module 2: We learn to give, share and care', 'The present perfect vs. the simple past', "The emphatic form (do / did), need / needn't and phrasal verbs", 'Expressing preference and advice', 'Module 3: A change is as good as a rest', 'Comparison: comparatives, superlatives and other structures', 'The past perfect vs. the simple past; past tenses in a narrative', 'The passive voice', 'Writing a formal letter or email', 'Module 4: Science and technology: a blessing or a curse?', 'Modals: obligation, advice, possibility and deduction', 'Expressing opinion, agreeing and disagreeing', 'Module 5: Education is not filling a bucket but lighting a fire', 'Relative clauses: defining and non-defining', 'Indirect questions (reporting questions)', 'Module 6: Nature: any future without it?', 'Talking about the future', 'Writing a narrative: a personal experience or a fictional story', 'Arts sections: reading a short story, a poem and texts about great people', 'Past habits: used to, would, be used to and get used to', 'Arts and creativity: vocabulary and expressing opinions']}, 'رياضيات': {'دروس البرنامج': ['Module 1: In time of test, family is best', 'If + present, want somebody to do, make / let / have somebody do', 'Word formation: prefixes, suffixes and compound adjectives', 'Writing an article and a speech', 'Writing a summary, a biography from notes and a survey or book account', 'Module 2: We learn to give, share and care', 'The present perfect vs. the simple past', "The emphatic form (do / did), need / needn't and phrasal verbs", 'Module 3: A change is as good as a rest', 'Comparatives and superlatives', 'The past perfect vs. the simple past; past tenses in a narrative', 'The passive voice', 'Writing a formal letter: request and complaint', 'Module 4: Science and technology: a blessing or a curse?', 'Modals: obligation, advice, possibility and deduction', 'Expressing opinion, agreeing and disagreeing', 'Module 5: Education is not filling a bucket but lighting a fire', 'Relative clauses: defining and non-defining', 'Indirect questions (reporting questions)', 'Module 6: Nature: any future without it?', 'Will vs. be going to', 'Writing a narrative: a personal experience or a fictional story', 'Past habits: used to, would and be used to', 'The future continuous and the future perfect']}, 'علوم تجريبية': {'دروس البرنامج': ['Module 1: In time of test, family is best', 'If + present, want somebody to do, make / let / have somebody do', 'Word formation: prefixes, suffixes and compound adjectives', 'Writing an article and a speech', 'Writing a summary, a biography from notes and a survey or book account', 'Module 2: We learn to give, share and care', 'The present perfect vs. the simple past', "The emphatic form (do / did), need / needn't and phrasal verbs", 'Module 3: A change is as good as a rest', 'Comparatives and superlatives', 'The past perfect vs. the simple past; past tenses in a narrative', 'The passive voice', 'Writing a formal letter: request and complaint', 'Module 4: Science and technology: a blessing or a curse?', 'Modals: obligation, advice, possibility and deduction', 'Expressing opinion, agreeing and disagreeing', 'Module 5: Education is not filling a bucket but lighting a fire', 'Relative clauses: defining and non-defining', 'Indirect questions (reporting questions)', 'Module 6: Nature: any future without it?', 'Will vs. be going to', 'Writing a narrative: a personal experience or a fictional story', 'Past habits: used to, would and be used to', 'The future continuous and the future perfect']}, 'علوم الإعلامية': {'دروس البرنامج': ['Module 1: In time of test, family is best', 'If + present, want somebody to do, make / let / have somebody do', 'Word formation: prefixes, suffixes and compound adjectives', 'Writing an article and a speech', 'Writing a summary, a biography from notes and a survey or book account', 'Module 2: We learn to give, share and care', 'The present perfect vs. the simple past', "The emphatic form (do / did), need / needn't and phrasal verbs", 'Module 3: A change is as good as a rest', 'Comparatives and superlatives', 'The past perfect vs. the simple past; past tenses in a narrative', 'The passive voice', 'Writing a formal letter: request and complaint', 'Module 4: Science and technology: a blessing or a curse?', 'Modals: obligation, advice, possibility and deduction', 'Expressing opinion, agreeing and disagreeing', 'Module 5: Education is not filling a bucket but lighting a fire', 'Relative clauses: defining and non-defining', 'Indirect questions (reporting questions)', 'Module 6: Nature: any future without it?', 'Will vs. be going to', 'Writing a narrative: a personal experience or a fictional story', 'Past habits: used to, would and be used to', 'The future continuous and the future perfect']}, 'تقنية': {'دروس البرنامج': ['Module 1: In time of test, family is best', 'If + present, want somebody to do, make / let / have somebody do', 'Word formation: prefixes, suffixes and compound adjectives', 'Writing an article and a speech', 'Writing a summary, a biography from notes and a survey or book account', 'Module 2: We learn to give, share and care', 'The present perfect vs. the simple past', "The emphatic form (do / did), need / needn't and phrasal verbs", 'Module 3: A change is as good as a rest', 'Comparatives and superlatives', 'The past perfect vs. the simple past; past tenses in a narrative', 'The passive voice', 'Writing a formal letter: request and complaint', 'Module 4: Science and technology: a blessing or a curse?', 'Modals: obligation, advice, possibility and deduction', 'Expressing opinion, agreeing and disagreeing', 'Module 5: Education is not filling a bucket but lighting a fire', 'Relative clauses: defining and non-defining', 'Indirect questions (reporting questions)', 'Module 6: Nature: any future without it?', 'Will vs. be going to', 'Writing a narrative: a personal experience or a fictional story', 'Past habits: used to, would and be used to', 'The future continuous and the future perfect']}, 'اقتصاد وتصرف': {'دروس البرنامج': ['Module 1: In time of test, family is best', 'If + present, want somebody to do, make / let / have somebody do', 'Word formation: prefixes, suffixes and compound adjectives', 'Writing an article and a speech', 'Writing a summary, a biography from notes and a survey or book account', 'Module 2: We learn to give, share and care', 'The present perfect vs. the simple past', "The emphatic form (do / did), need / needn't and phrasal verbs", 'Module 3: A change is as good as a rest', 'Comparatives and superlatives', 'The past perfect vs. the simple past; past tenses in a narrative', 'The passive voice', 'Writing a formal letter: request and complaint', 'Module 4: Science and technology: a blessing or a curse?', 'Modals: obligation, advice, possibility and deduction', 'Expressing opinion, agreeing and disagreeing', 'Module 5: Education is not filling a bucket but lighting a fire', 'Relative clauses: defining and non-defining', 'Indirect questions (reporting questions)', 'Module 6: Nature: any future without it?', 'Will vs. be going to', 'Writing a narrative: a personal experience or a fictional story', 'Past habits: used to, would and be used to', 'The future continuous and the future perfect']}}}, 'التاريخ': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['حضارات الشرق والعالم المتوسّطي في العصر القديم: تقديم عامّ', 'بلاد الرافدين: الأطوار التاريخية والتنظيم السياسي', 'بلاد الرافدين: الزراعة', 'بلاد الرافدين: شريعة حمورابي', 'بلاد الرافدين: الديانة والعلوم والفنون', 'مصر في عهد الفراعنة: الأطوار التاريخية والمؤسّسات', 'مصر في عهد الفراعنة: المجتمع والحياة الاقتصادية', 'مصر في عهد الفراعنة: الديانة والعلوم والفنون', 'الديمقراطية الأثينية', 'الحضارة الإغريقية: الفكر والفنون والعلوم', 'العالم في نهاية القرن السادس وبداية القرن السابع للميلاد', 'ظهور الإسلام ومراحل انتشاره', 'الدولة والمجتمع في المشرق الإسلامي (1 - 5 هـ / 7 - 11 م)', 'الازدهار الحضاري في المشرق الإسلامي (1 - 5 هـ / 7 - 11 م)', 'ابن سينا', 'مدينة بغداد', 'التطوّر السياسي في الغرب الإسلامي (2 - 9 هـ / 8 - 15 م)', 'التحوّلات الاجتماعية في الغرب الإسلامي (2 - 9 هـ / 8 - 15 م)', 'ابن رشد', 'الإدريسي', 'الغرب المسيحي في حدود عام 1000 ميلادي', 'المواجهة بين العالم الإسلامي والغرب المسيحي', 'تأثير الحضارة الإسلامية في أوروبا', 'الدولة العثمانية: النشأة والتوسّع والتنظيم', 'الاكتشافات الجغرافية الكبرى (القرنان 15 و16)', 'النهضة الأوروبية (القرنان 15 و16)', 'الإصلاح الديني في أوروبا (القرن 16)', 'الصراع العثماني الإسباني وإلحاق البلاد التونسية بالدولة العثمانية', 'البلاد التونسية في العهد العثماني: من الباشوات إلى الحسينيين']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['الدولة العثمانية: النشأة والتوسّع والتنظيم', 'الاكتشافات الجغرافية الكبرى (القرنان 15 و16)', 'النهضة الأوروبية (القرنان 15 و16)', 'الإصلاح الديني في أوروبا (القرن 16)', 'الصراع العثماني الإسباني وإلحاق البلاد التونسية بالدولة العثمانية', 'البلاد التونسية في العهد العثماني: من الباشوات إلى الحسينيين', 'فكر التنوير', 'الثورة الفرنسية وانتصار المبادئ الجديدة', 'الثورة الصناعية في أوروبا وانعكاساتها', 'التحوّلات الاقتصادية والاجتماعية في أوروبا الغربية في القرن 19', 'التيّارات الفكرية والسياسية في أوروبا في القرن 19', 'التوسّع الاستعماري الأوروبي في القرن 19', 'حركات الإصلاح في الدولة العثمانية ومصر في القرن 19', 'الإصلاحات في الإيالة التونسية في القرن 19', 'انتصاب الحماية الفرنسية بالبلاد التونسية وبدايات المقاومة', 'الحرب العالمية الأولى (1914 - 1918)']}, 'آداب': {'دروس البرنامج': ['الدولة العثمانية: النشأة والتوسّع والتنظيم', 'الاكتشافات الجغرافية الكبرى (القرنان 15 و16)', 'النهضة الأوروبية (القرنان 15 و16)', 'الإصلاح الديني في أوروبا (القرن 16)', 'الصراع العثماني الإسباني وإلحاق البلاد التونسية بالدولة العثمانية', 'البلاد التونسية في العهد العثماني: من الباشوات إلى الحسينيين', 'فكر التنوير', 'الثورة الفرنسية وانتصار المبادئ الجديدة', 'الثورة الصناعية في أوروبا وانعكاساتها', 'التحوّلات الاقتصادية والاجتماعية في أوروبا الغربية في القرن 19', 'التيّارات الفكرية والسياسية في أوروبا في القرن 19', 'التوسّع الاستعماري الأوروبي في القرن 19', 'حركات الإصلاح في الدولة العثمانية ومصر في القرن 19', 'الإصلاحات في الإيالة التونسية في القرن 19', 'انتصاب الحماية الفرنسية بالبلاد التونسية وبدايات المقاومة', 'الحرب العالمية الأولى (1914 - 1918)']}, 'اقتصاد وتصرف': {'دروس البرنامج': ['الدولة العثمانية: النشأة والتوسّع والتنظيم', 'الاكتشافات الجغرافية الكبرى (القرنان 15 و16)', 'النهضة الأوروبية (القرنان 15 و16)', 'الإصلاح الديني في أوروبا (القرن 16)', 'الصراع العثماني الإسباني وإلحاق البلاد التونسية بالدولة العثمانية', 'البلاد التونسية في العهد العثماني: من الباشوات إلى الحسينيين', 'فكر التنوير', 'الثورة الفرنسية وانتصار المبادئ الجديدة', 'الثورة الصناعية في أوروبا وانعكاساتها', 'التحوّلات الاقتصادية والاجتماعية في أوروبا الغربية في القرن 19', 'التيّارات الفكرية والسياسية في أوروبا في القرن 19', 'التوسّع الاستعماري الأوروبي في القرن 19', 'حركات الإصلاح في الدولة العثمانية ومصر في القرن 19', 'الإصلاحات في الإيالة التونسية في القرن 19', 'انتصاب الحماية الفرنسية بالبلاد التونسية وبدايات المقاومة', 'الحرب العالمية الأولى (1914 - 1918)']}}}, 'الجغرافيا': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['وظائف المدينة', 'التراتب الحضري', 'الشبكات الحضرية', 'الحواضر الكبرى تنظّم المجال العالمي', 'وظائف المجال الريفي', 'تنظيم المجال الريفي في العالم المتقدّم', 'تنظيم المجال الريفي في العالم النامي', 'شبكات النقل والاتّصال', 'دور شبكات النقل والاتّصال في تنظيم المجال', 'تهيئة منطقة سياحية: ياسمين الحمّامات', 'تهيئة منطقة صناعية: إقليم الشمال - با دي كالي بفرنسا', 'تهيئة منطقة سقوية: المساحات السقوية بولاية سيدي بوزيد', 'العالم العربي: الموقع والوسط الطبيعي، المزايا والضغوطات', 'العالم العربي: الموارد الطبيعية', 'العالم العربي: السكان والمسألة السكانية', 'العالم العربي: التنمية الاقتصادية', 'البلاد التونسية: الوسط الطبيعي، المزايا والضغوطات', 'البلاد التونسية: الموارد الطبيعية', 'البلاد التونسية: السكان', 'البلاد التونسية: المجال الفلاحي', 'البلاد التونسية: المجال الصناعي', 'البلاد التونسية: المجال السياحي', 'البلاد التونسية: التفاوت الإقليمي', 'توزّع السكان في العالم', 'النموّ الديمغرافي في العالم', 'الهجرات الدولية', 'التحضّر في العالم', 'الموارد المائية في العالم', 'مسألة الغذاء في العالم']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['العالم العربي: مزايا الموقع الجغرافي', 'العالم العربي: الوسط الطبيعي، المزايا والضغوطات', 'العالم العربي: الموارد الطبيعية', 'العالم العربي: السكان والمشكلات السكانية', 'التجارب التنموية بالبلدان العربية', 'الأدفاق المادية واللامادية بالعالم العربي', 'تنظيم المجال بالعالم العربي', 'البلاد التونسية: الإطار الطبيعي، المزايا والضغوطات', 'البلاد التونسية: السكان والسياسة السكانية', 'البلاد التونسية: التجارب التنموية', 'البلاد التونسية: المجال الفلاحي', 'البلاد التونسية: المجال الصناعي', 'البلاد التونسية: الأنشطة الخدمية', 'البلاد التونسية: التهيئة الترابية', 'أقاليم البلاد التونسية: أسس التقسيم الإقليمي', 'أقاليم البلاد التونسية: الشمال الشرقي', 'أقاليم البلاد التونسية: الوسط الشرقي', 'أقاليم البلاد التونسية: الجنوب الشرقي', 'أقاليم البلاد التونسية: الشمال الغربي', 'أقاليم البلاد التونسية: الوسط الغربي', 'أقاليم البلاد التونسية: الجنوب الغربي', 'الأنظمة الفلاحية في العالم', 'مصادر الطاقة في العالم', 'الصناعة في العالم', 'النقل والمواصلات في العالم', 'السياحة في العالم']}, 'آداب': {'دروس البرنامج': ['العالم العربي: مزايا الموقع الجغرافي', 'العالم العربي: الوسط الطبيعي، المزايا والضغوطات', 'العالم العربي: الموارد الطبيعية', 'العالم العربي: السكان والمشكلات السكانية', 'التجارب التنموية بالبلدان العربية', 'الأدفاق المادية واللامادية بالعالم العربي', 'تنظيم المجال بالعالم العربي', 'البلاد التونسية: الإطار الطبيعي، المزايا والضغوطات', 'البلاد التونسية: السكان والسياسة السكانية', 'البلاد التونسية: التجارب التنموية', 'البلاد التونسية: المجال الفلاحي', 'البلاد التونسية: المجال الصناعي', 'البلاد التونسية: الأنشطة الخدمية', 'البلاد التونسية: التهيئة الترابية', 'أقاليم البلاد التونسية: أسس التقسيم الإقليمي', 'أقاليم البلاد التونسية: الشمال الشرقي', 'أقاليم البلاد التونسية: الوسط الشرقي', 'أقاليم البلاد التونسية: الجنوب الشرقي', 'أقاليم البلاد التونسية: الشمال الغربي', 'أقاليم البلاد التونسية: الوسط الغربي', 'أقاليم البلاد التونسية: الجنوب الغربي', 'الأنظمة الفلاحية في العالم', 'مصادر الطاقة في العالم', 'الصناعة في العالم', 'النقل والمواصلات في العالم', 'السياحة في العالم']}, 'اقتصاد وتصرف': {'دروس البرنامج': ['العالم العربي: مزايا الموقع الجغرافي', 'العالم العربي: الوسط الطبيعي، المزايا والضغوطات', 'العالم العربي: الموارد الطبيعية', 'العالم العربي: السكان والمشكلات السكانية', 'التجارب التنموية بالبلدان العربية', 'الأدفاق المادية واللامادية بالعالم العربي', 'تنظيم المجال بالعالم العربي', 'البلاد التونسية: الإطار الطبيعي، المزايا والضغوطات', 'البلاد التونسية: السكان والسياسة السكانية', 'البلاد التونسية: التجارب التنموية', 'البلاد التونسية: المجال الفلاحي', 'البلاد التونسية: المجال الصناعي', 'البلاد التونسية: الأنشطة الخدمية', 'البلاد التونسية: التهيئة الترابية', 'أقاليم البلاد التونسية: أسس التقسيم الإقليمي', 'أقاليم البلاد التونسية: الشمال الشرقي', 'أقاليم البلاد التونسية: الوسط الشرقي', 'أقاليم البلاد التونسية: الجنوب الشرقي', 'أقاليم البلاد التونسية: الشمال الغربي', 'أقاليم البلاد التونسية: الوسط الغربي', 'أقاليم البلاد التونسية: الجنوب الغربي', 'الأنظمة الفلاحية في العالم', 'مصادر الطاقة في العالم', 'الصناعة في العالم', 'النقل والمواصلات في العالم', 'السياحة في العالم']}}}, 'التربية الإسلامية': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['الصفات الإلهية', 'العبادة: دلالاتها ومقاصدها', 'الكون يسبّح لله', 'عناصر بناء الشخصية في الإسلام', 'شخصية محمد صلّى الله عليه وسلّم مثال التوازن', 'الوحي: المفهوم والدلالة', 'الوحي والتاريخ', 'العلاقة بين المعلّم والمتعلّم', 'دور التعليم في تنمية الذات', 'الدين النصيحة', 'من مشاغل الإصلاح', 'الاستخلاف في القرآن الكريم', 'الاستخلاف وحركة التاريخ', 'الأمل والصحّة النفسية', 'الأمل في القرآن', 'المصير ومعنى الحياة', 'الإنسان وقدره', 'الأسرة في الإسلام', 'العمل في الإسلام', 'العلم في الإسلام', 'التسامح والتعايش', 'الإنسان والمحافظة على البيئة']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['البعد الاجتماعي للتوحيد', 'أصول النظام الاجتماعي في الإسلام', 'المبادئ السياسية الكبرى', 'الشورى', 'الدولة والقيم', 'التفكير فريضة إسلامية', 'مقوّمات التفكير في الإسلام', 'دلالات التسخير', 'مسؤولية الإنسان في الكون', 'في العلاقة بين التفسير والتأويل', 'في الحاجة إلى التأويل', 'الإعجاز: دلالاته ومظاهره', 'التشريع في الإسلام', 'العلم والقيم', 'المنهج ومناهج البحث عند علماء الإسلام', 'من إسهامات علماء الإسلام في تطوّر العلوم', 'المال والمعاملات في الإسلام', 'القيم الأخلاقية في الإسلام', 'المواطنة والانتماء', 'الإسلام والصحّة: حفظ النفس']}}}, 'التكنولوجيا': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['Analyse fonctionnelle interne : le diagramme FAST', "L'analyse descendante (SADT)", 'Le GRAFCET : points de vue du système, de la partie opérative et de la partie commande', "Le dessin d'ensemble et le dessin de définition", 'Les sections et la demi-coupe', 'La cotation fonctionnelle', 'Comportement des matériaux : la traction simple', 'La logique combinatoire : opérateurs NAND et NOR, simplification et logigramme', 'La fonction mémoire', 'Les liaisons mécaniques', 'Les solutions constructives des liaisons', 'La transmission de mouvement : poulies-courroie, roues dentées et chaîne', 'Les fonctions électroniques : la fonction commutation par transistor']}, 'علوم تجريبية': {'دروس البرنامج': ['Analyse fonctionnelle interne : le diagramme FAST', "L'analyse descendante (SADT)", 'Le GRAFCET : points de vue du système, de la partie opérative et de la partie commande', "Le dessin d'ensemble et le dessin de définition", 'Les sections et la demi-coupe', 'La cotation fonctionnelle', 'Comportement des matériaux : la traction simple', 'La logique combinatoire : opérateurs NAND et NOR, simplification et logigramme', 'La fonction mémoire', 'Les liaisons mécaniques', 'Les solutions constructives des liaisons', 'La transmission de mouvement : poulies-courroie, roues dentées et chaîne', 'Les fonctions électroniques : la fonction commutation par transistor']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ["Analyse fonctionnelle externe d'un produit", "Lecture d'un dessin d'ensemble", 'Tolérances dimensionnelles et géométriques', 'Cotation fonctionnelle et dessin de définition', 'Les liaisons mécaniques et le schéma cinématique', 'Le guidage en translation', 'Le guidage en rotation', 'Transmission de mouvement : poulies et courroies, roues de friction, pignons et chaînes', 'Statique graphique', 'Résistance des matériaux : traction et compression simples', 'Résistance des matériaux : cisaillement simple', 'Résistance des matériaux : flexion plane simple', 'Obtention des pièces : enlèvement de matière et moulage', 'Métrologie dimensionnelle et géométrique', 'Systèmes de numération et codes', 'Logique combinatoire : simplification des fonctions logiques', 'Logique combinatoire : arithmétique binaire et circuits combinatoires', 'Logique séquentielle : les bascules et leurs applications', 'Le GRAFCET et les séquenceurs', 'Les microcontrôleurs', 'Le moteur pas à pas à aimant permanent', 'Les amplificateurs linéaires intégrés']}, 'تقنية': {'دروس البرنامج': ["Analyse fonctionnelle externe d'un produit", "Lecture d'un dessin d'ensemble", 'Tolérances dimensionnelles et géométriques', 'Cotation fonctionnelle et dessin de définition', 'Les liaisons mécaniques et le schéma cinématique', 'Le guidage en translation', 'Le guidage en rotation', 'Transmission de mouvement : poulies et courroies, roues de friction, pignons et chaînes', 'Statique graphique', 'Résistance des matériaux : traction et compression simples', 'Résistance des matériaux : cisaillement simple', 'Résistance des matériaux : flexion plane simple', 'Obtention des pièces : enlèvement de matière et moulage', 'Métrologie dimensionnelle et géométrique', 'Systèmes de numération et codes', 'Logique combinatoire : simplification des fonctions logiques', 'Logique combinatoire : arithmétique binaire et circuits combinatoires', 'Logique séquentielle : les bascules et leurs applications', 'Le GRAFCET et les séquenceurs', 'Les microcontrôleurs', 'Le moteur pas à pas à aimant permanent', 'Les amplificateurs linéaires intégrés']}}}, 'الإعلامية': {'الثانية ثانوي': {'*': {'دروس البرنامج': ["Les étapes de résolution d'un problème", 'Les actions élémentaires et les fonctions prédéfinies', 'Les structures de contrôle conditionnelles', 'La structure de contrôle itérative complète', "Les structures de contrôle itératives à condition d'arrêt", 'Les tableaux à une dimension', 'La robotique et les objets connectés']}, 'علوم الإعلامية': {'Algorithmique et programmation': ['Les structures de données : constantes, variables et types simples', 'Les structures simples : entrée, sortie et affectation', 'Les structures de contrôle conditionnelles', 'La structure de contrôle itérative complète (Pour)', "Les structures de contrôle itératives à condition d'arrêt", 'Les chaînes de caractères', 'Les tableaux à une dimension', "La décomposition d'un problème en modules : fonctions et procédures", 'La création de pages web : HTML5 et CSS3'], 'Informatique': ["Les étapes de résolution d'un problème", 'Les actions élémentaires et les fonctions prédéfinies', 'Les structures de contrôle conditionnelles', 'La structure de contrôle itérative complète', "Les structures de contrôle itératives à condition d'arrêt", 'Les tableaux à une dimension', 'La robotique et les objets connectés']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['Les structures de données et les structures simples', 'Les structures de contrôle conditionnelles : Si et Selon', 'La structure itérative complète (Pour)', "Les structures itératives à condition d'arrêt (Tant que et Répéter)", 'Les chaînes de caractères', 'Les tableaux à une dimension', 'Les sous-programmes : fonctions et procédures', 'Les calculs arithmétiques : PGCD, PPCM, nombres premiers et facteurs premiers', "Le tri d'un tableau (tri à bulles) et la recherche d'un élément", 'La robotique : piloter un objet connecté']}, 'علوم الإعلامية': {'Algorithmique et programmation': ['Les structures de données : constantes, variables et types standard', 'Les structures simples : lecture, écriture et affectation', 'Les structures de contrôle conditionnelles', 'La structure de contrôle itérative complète (Pour)', "Les structures de contrôle itératives à condition d'arrêt (Répéter et Tant que)", 'Les types caractère et chaîne de caractères', 'Les tableaux à une dimension', 'Les sous-programmes : fonctions et procédures', 'Les tableaux à deux dimensions (matrices)', 'Les enregistrements', 'Les méthodes de tri : tri par sélection et tri à bulles', "La recherche d'un élément dans un tableau : séquentielle et dichotomique", "Les algorithmes d'arithmétique : PGCD, PPCM, nombres premiers et facteurs premiers", "Les algorithmes d'optimisation et d'approximation", 'Les interfaces graphiques : Qt Designer et PyQt5'], 'Systèmes et technologies': ['Les objets communicants : programmer une carte ESP32', "Les systèmes d'exploitation", 'Les réseaux informatiques', 'Créer un site web interactif avec HTML5', 'Appliquer des styles CSS3 dans un site web', 'JavaScript : intégration, entrées-sorties et données', 'JavaScript : structures de contrôle et fonctions', 'Valider, héberger et référencer un site web', 'Les bases de données relationnelles : concepts fondamentaux', 'Créer et manipuler une base de données relationnelle']}}}, 'الفلسفة': {'الثالثة ثانوي': {'*': {'دروس البرنامج': ['اليوميّ', 'الوعي بالمغالطات', 'إجرائيّات التفكير: الأشكلة والتعريف', 'إجرائيّات التفكير: الحجاج والدحض والتأسيس', 'تجربة الالتزام: شخصيّات فكريّة', 'الدهشة والسؤال الفلسفيّ', 'الفلسفة والرأي الشائع', 'خصائص التفكير الفلسفيّ وقيمته', 'الفلسفة والعلم', 'آليّات التفكير الفلسفيّ: المفهمة والأشكلة والحجاج', 'منهجيّة المقال الفلسفيّ وتحليل النصّ']}, 'آداب': {'دروس البرنامج': ['اليوميّ', 'الوعي بالمغالطات', 'إجرائيّات التفكير: الأشكلة والتعريف', 'إجرائيّات التفكير: الحجاج والدحض والتأسيس', 'إيتيقا التفكير: التعقّل والحوار والنقد', 'تجربة الالتزام: شخصيّات فكريّة']}, 'رياضيات': {'دروس البرنامج': ['اليوميّ', 'الوعي بالمغالطات', 'إجرائيّات التفكير: الأشكلة والتعريف', 'إجرائيّات التفكير: الحجاج والدحض والتأسيس', 'تجربة الالتزام: شخصيّات فكريّة', 'الدهشة والسؤال الفلسفيّ', 'الفلسفة والرأي الشائع', 'خصائص التفكير الفلسفيّ وقيمته', 'الفلسفة والعلم', 'آليّات التفكير الفلسفيّ: المفهمة والأشكلة والحجاج', 'منهجيّة المقال الفلسفيّ وتحليل النصّ']}, 'علوم تجريبية': {'دروس البرنامج': ['اليوميّ', 'الوعي بالمغالطات', 'إجرائيّات التفكير: الأشكلة والتعريف', 'إجرائيّات التفكير: الحجاج والدحض والتأسيس', 'تجربة الالتزام: شخصيّات فكريّة', 'الدهشة والسؤال الفلسفيّ', 'الفلسفة والرأي الشائع', 'خصائص التفكير الفلسفيّ وقيمته', 'الفلسفة والعلم', 'آليّات التفكير الفلسفيّ: المفهمة والأشكلة والحجاج', 'منهجيّة المقال الفلسفيّ وتحليل النصّ']}, 'علوم الإعلامية': {'دروس البرنامج': ['اليوميّ', 'الوعي بالمغالطات', 'إجرائيّات التفكير: الأشكلة والتعريف', 'إجرائيّات التفكير: الحجاج والدحض والتأسيس', 'تجربة الالتزام: شخصيّات فكريّة', 'الدهشة والسؤال الفلسفيّ', 'الفلسفة والرأي الشائع', 'خصائص التفكير الفلسفيّ وقيمته', 'الفلسفة والعلم', 'آليّات التفكير الفلسفيّ: المفهمة والأشكلة والحجاج', 'منهجيّة المقال الفلسفيّ وتحليل النصّ']}, 'تقنية': {'دروس البرنامج': ['اليوميّ', 'الوعي بالمغالطات', 'إجرائيّات التفكير: الأشكلة والتعريف', 'إجرائيّات التفكير: الحجاج والدحض والتأسيس', 'تجربة الالتزام: شخصيّات فكريّة', 'الدهشة والسؤال الفلسفيّ', 'الفلسفة والرأي الشائع', 'خصائص التفكير الفلسفيّ وقيمته', 'الفلسفة والعلم', 'آليّات التفكير الفلسفيّ: المفهمة والأشكلة والحجاج', 'منهجيّة المقال الفلسفيّ وتحليل النصّ']}, 'اقتصاد وتصرف': {'دروس البرنامج': ['اليوميّ', 'الوعي بالمغالطات', 'إجرائيّات التفكير: الأشكلة والتعريف', 'إجرائيّات التفكير: الحجاج والدحض والتأسيس', 'تجربة الالتزام: شخصيّات فكريّة', 'الدهشة والسؤال الفلسفيّ', 'الفلسفة والرأي الشائع', 'خصائص التفكير الفلسفيّ وقيمته', 'الفلسفة والعلم', 'آليّات التفكير الفلسفيّ: المفهمة والأشكلة والحجاج', 'منهجيّة المقال الفلسفيّ وتحليل النصّ']}}}, 'الاقتصاد': {'الثانية ثانوي': {'*': {'دروس البرنامج': ["L'activité économique : besoins et biens", 'La répartition des revenus', 'Les revenus : revenu nominal et revenu réel', "La consommation et l'épargne", 'La production et les facteurs de production', "L'investissement", 'La combinaison des facteurs de production et la productivité', "L'État", 'Les banques', "L'extérieur", 'Les agents économiques et le circuit économique']}, 'اقتصاد وتصرف': {'دروس البرنامج': ["L'activité économique : besoins et biens", 'La répartition des revenus', 'Les revenus : revenu nominal et revenu réel', "La consommation et l'épargne", 'La production et les facteurs de production', "L'investissement", 'La combinaison des facteurs de production et la productivité', "L'État", 'Les banques', "L'extérieur", 'Les agents économiques et le circuit économique']}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ['La production', "Les limites de l'évaluation de la production", 'Le facteur travail : aspect quantitatif et qualification', "L'organisation du travail", 'La productivité du travail', 'Le marché du travail', 'Le facteur capital : définitions, mesure et productivité', "L'investissement", 'La répartition primaire des revenus', 'La redistribution des revenus', 'La monnaie', "Le financement de l'économie", 'Le marché et la formation des prix', 'Les structures du marché', "La consommation et l'épargne des ménages"]}, 'اقتصاد وتصرف': {'دروس البرنامج': ['La production', "Les limites de l'évaluation de la production", 'Le facteur travail : aspect quantitatif et qualification', "L'organisation du travail", 'La productivité du travail', 'Le marché du travail', 'Le facteur capital : définitions, mesure et productivité', "L'investissement", 'La répartition primaire des revenus', 'La redistribution des revenus', 'La monnaie', "Le financement de l'économie", 'Le marché et la formation des prix', 'Les structures du marché', "La consommation et l'épargne des ménages"]}}}, 'التصرف': {'الثانية ثانوي': {'*': {'دروس البرنامج': ['Introduction à la gestion', 'La comptabilité, outil de gestion : comptes, partie double et journal', "L'entreprise : définition, objectifs et classification", "L'organisation de l'entreprise : fonctions et structures", "Les partenaires de l'entreprise, l'information et la prise de décisions", "Les décisions d'achat", 'La facture : réductions commerciales et financières', 'La taxe sur la valeur ajoutée (TVA)', 'Les moyens de règlement', 'Les décisions de production', 'Les décisions liées au personnel : recrutement et rémunération', 'Les décisions de vente', "Les décisions d'investissement et de financement"]}, 'اقتصاد وتصرف': {'دروس البرنامج': ['Introduction à la gestion', 'La comptabilité, outil de gestion : comptes, partie double et journal', "L'entreprise : définition, objectifs et classification", "L'organisation de l'entreprise : fonctions et structures", "Les partenaires de l'entreprise, l'information et la prise de décisions", "Les décisions d'achat", 'La facture : réductions commerciales et financières', 'La taxe sur la valeur ajoutée (TVA)', 'Les moyens de règlement', 'Les décisions de production', 'Les décisions liées au personnel : recrutement et rémunération', 'Les décisions de vente', "Les décisions d'investissement et de financement"]}}, 'الثالثة ثانوي': {'*': {'دروس البرنامج': ["L'entreprise : organisation, environnement et prise de décisions", "Le cycle d'exploitation et le principe de la partie double", "Le cycle d'investissement", 'Les amortissements des immobilisations', 'La fonction approvisionnement : objectifs et gestion des achats', 'Les réductions commerciales, la facture et la TVA', 'La gestion des stocks', 'La fonction production : objectifs, préparation et modes de production', 'Le processus de fabrication et le contrôle de la production', 'Les coûts complets et le coût de revient', 'La fonction commerciale : objectifs et prévisions des ventes', 'La provocation des ventes', "L'exécution et le suivi des ventes", 'La fonction ressources humaines : objectifs, recrutement et formation', 'La rémunération du personnel', 'La fonction financière : objectifs, besoins et moyens de financement', "Les intérêts simples et l'escompte commercial", "Les états financiers : le bilan et l'état de résultat", 'Le bilan fonctionnel', "L'analyse du bilan : fonds de roulement, besoin en fonds de roulement et trésorerie"]}, 'اقتصاد وتصرف': {'دروس البرنامج': ["L'entreprise : organisation, environnement et prise de décisions", "Le cycle d'exploitation et le principe de la partie double", "Le cycle d'investissement", 'Les amortissements des immobilisations', 'La fonction approvisionnement : objectifs et gestion des achats', 'Les réductions commerciales, la facture et la TVA', 'La gestion des stocks', 'La fonction production : objectifs, préparation et modes de production', 'Le processus de fabrication et le contrôle de la production', 'Les coûts complets et le coût de revient', 'La fonction commerciale : objectifs et prévisions des ventes', 'La provocation des ventes', "L'exécution et le suivi des ventes", 'La fonction ressources humaines : objectifs, recrutement et formation', 'La rémunération du personnel', 'La fonction financière : objectifs, besoins et moyens de financement', "Les intérêts simples et l'escompte commercial", "Les états financiers : le bilan et l'état de résultat", 'Le bilan fonctionnel', "L'analyse du bilan : fonds de roulement, besoin en fonds de roulement et trésorerie"]}}}}
+def _grade_has_named_axes(grade_map):
+    if not grade_map:
+        return False
+    for section_map in grade_map.values():
+        if not isinstance(section_map, dict):
+            continue
+        if any(axis != "دروس البرنامج" and lessons for axis, lessons in section_map.items()):
+            return True
+    return False
+
+
 for _subj, _grades in _P23.items():
     PROGRAMMES.setdefault(_subj, {})
     for _grade, _sections in _grades.items():
+        if _grade_has_named_axes(PROGRAMMES[_subj].get(_grade)):
+            continue
         PROGRAMMES[_subj][_grade] = _sections
 
 # شعبة الرياضة: لا تُعرض قائمة شعبة أخرى عند غياب قائمة حالية موثّقة.
 for _subj in ("الرياضيات", "الفيزياء", "علوم الحياة والأرض"):
-    PROGRAMMES.setdefault(_subj, {}).setdefault("البكالوريا", {})
-    PROGRAMMES[_subj]["البكالوريا"]["رياضة"] = {}
+    PROGRAMMES.setdefault(_subj, {})
+    for _grade in ("الثانية ثانوي", "الثالثة ثانوي", "البكالوريا"):
+        PROGRAMMES[_subj].setdefault(_grade, {})
+        PROGRAMMES[_subj][_grade]["رياضة"] = {}
+
+# مواد لا تُدرَّس في بعض المستويات.
+NOT_TAUGHT = {
+    "الفلسفة": {"السابعة أساسي", "الثامنة أساسي", "التاسعة أساسي", "الأولى ثانوي", "الثانية ثانوي"},
+    "الاقتصاد": {"السابعة أساسي", "الثامنة أساسي", "التاسعة أساسي", "الأولى ثانوي"},
+    "التصرف": {"السابعة أساسي", "الثامنة أساسي", "التاسعة أساسي", "الأولى ثانوي"},
+    "التربية المدنية": {"البكالوريا"},
+}
+
+
+def subject_taught(subject, grade, section=None):
+    subject = normalize_subject(subject)
+    grade = (grade or "").strip()
+    section = (section or "").strip()
+    if grade in NOT_TAUGHT.get(subject, set()):
+        return False
+    if subject == "التربية المدنية" and grade == "الثالثة ثانوي" and section not in ("", "—", "— بدون —", "آداب"):
+        return False
+    return True
+
+
+_PHILO_3_LETTRES = {
+    "مطلب التفكير: من اليومي إلى الفلسفي": [
+        "اليومي",
+        "الوعي بالمغالطات",
+        "إجرائيات التفكير: الأشكلة والتعريف والحجاج والدحض",
+        "إيتيقا التفكير: التعقل والحوار والنقد",
+        "تجربة الالتزام: شخصيات فكرية",
+        "دراسة مسترسلة لأثر فلسفي",
+    ],
+}
+_PHILO_3_OTHER = {
+    "مطلب التفكير: من اليومي إلى الفلسفي": [
+        "اليومي",
+        "الوعي بالمغالطات",
+        "إجرائيات التفكير: الأشكلة والتعريف والحجاج والدحض",
+        "تجربة الالتزام: شخصيات فكرية",
+    ],
+}
+PROGRAMMES["الفلسفة"]["الثالثة ثانوي"] = {
+    "*": _PHILO_3_OTHER,
+    "آداب": _PHILO_3_LETTRES,
+    "رياضيات": _PHILO_3_OTHER,
+    "علوم تجريبية": _PHILO_3_OTHER,
+    "علوم الإعلامية": _PHILO_3_OTHER,
+    "تقنية": _PHILO_3_OTHER,
+    "اقتصاد وتصرف": _PHILO_3_OTHER,
+    "رياضة": _PHILO_3_OTHER,
+}
+
+_ECO_2 = {
+    "L'économie, science des choix répondant au problème économique": [
+        "Le problème économique, les besoins et les biens économiques",
+        "La rareté des ressources, le choix, l'arbitrage et le coût d'opportunité",
+    ],
+    "L'économie, science des choix se traduisant par le comportement des acteurs économiques": [
+        "Le comportement individuel du consommateur",
+        "Le pouvoir d'achat et la consommation citoyenne",
+        "Le comportement individuel du producteur",
+        "La responsabilité sociale de l'entreprise",
+    ],
+    "Les agrégats économiques": [
+        "Le produit intérieur brut et le taux de croissance du PIB",
+        "La consommation des ménages, le niveau de vie, l'investissement et les dépenses publiques",
+    ],
+    "L'équilibre macroéconomique dans une économie ouverte": [
+        "Les exportations, les importations et le solde commercial",
+        "L'équilibre macroéconomique : Y + M = C + I + G + X",
+    ],
+}
+_ECO_3 = {
+    "Le fonctionnement du marché en concurrence pure et parfaite": [
+        "Le marché, la demande et la loi de la demande",
+        "L'offre et la loi de l'offre",
+        "L'équilibre du marché et le mécanisme d'ajustement",
+    ],
+    "Les limites du marché et le rôle de l'État": [
+        "La concurrence imparfaite : monopole et oligopole",
+        "Les défaillances du marché et le rôle de l'État",
+    ],
+    "Le marché des biens et services": [
+        "La consommation des ménages",
+        "L'investissement privé et les dépenses publiques",
+        "Les exportations, la production et les importations",
+    ],
+    "L'équilibre macroéconomique et l'effet des variations des agrégats": [
+        "L'équilibre macroéconomique en économie fermée",
+        "Les effets de la variation des composantes de la demande globale",
+    ],
+}
+_ECO_BAC = {
+    "Le comportement et l'équilibre du consommateur": [
+        "Les préférences du consommateur : utilité, courbes et carte d'indifférence",
+        "La contrainte budgétaire et la droite de budget",
+        "L'équilibre du consommateur et les fonctions de demande",
+    ],
+    "Le comportement et l'équilibre du producteur": [
+        "La fonction de production et les productivités marginales",
+        "Les isoquants, l'isocoût et l'équilibre du producteur",
+    ],
+    "La croissance économique et le développement durable": [
+        "La croissance économique, ses sources et ses limites",
+        "Le développement, le développement humain et le développement durable",
+    ],
+    "Les grands déséquilibres macroéconomiques et le rôle de l'État": [
+        "L'inflation et le taux d'inflation",
+        "Le chômage, le taux de chômage et la typologie du chômage",
+        "Le déficit extérieur et les opérations courantes",
+    ],
+}
+PROGRAMMES["الاقتصاد"] = {
+    "الثانية ثانوي": {"*": _ECO_2, "اقتصاد وتصرف": _ECO_2},
+    "الثالثة ثانوي": {"*": _ECO_3, "اقتصاد وتصرف": _ECO_3},
+    "البكالوريا": {"*": _ECO_BAC, "اقتصاد وتصرف": _ECO_BAC},
+}
+
+_GEST_2 = {
+    "Introduction à la gestion": [
+        "Définition, finalités et concepts fondamentaux de la gestion",
+        "Tâches et outils du gestionnaire",
+        "La notion d'opportunité",
+    ],
+    "L'entreprise : centre de décisions": [
+        "Présentation de l'entreprise : définition, rôles, classification et fonctions",
+        "Les partenaires de l'entreprise",
+        "L'information dans l'entreprise",
+        "La prise de décision",
+    ],
+    "Décisions d'achat": [
+        "Le processus d'achat",
+        "La facture : réception, saisie et règlement",
+    ],
+    "Décisions de production": [
+        "Le processus et l'organisation de la production",
+        "Le contrôle de la production : coût et résultat",
+    ],
+    "Décisions liées au personnel et décisions de ventes": [
+        "Le recrutement et la rémunération du personnel",
+        "Le processus de vente : prévision, provocation, réalisation et suivi",
+    ],
+    "Décisions d'investissement et de financement": [
+        "Les opérations d'investissement",
+        "Les sources et le choix de financement",
+    ],
+}
+_GEST_3 = {
+    "Module évaluation consolidation": [
+        "L'entreprise : organisation, environnement et prise de décisions",
+        "Le cycle d'exploitation",
+        "Le cycle d'investissement",
+    ],
+    "Fonction approvisionnement": [
+        "Les objectifs de la fonction approvisionnement",
+        "La gestion des achats et la facture",
+        "La gestion des stocks",
+    ],
+    "Fonction production": [
+        "Les objectifs et la préparation de la production",
+        "Les modes de production et le processus de fabrication",
+        "Le calcul des coûts et le contrôle de la production",
+    ],
+    "Fonction commerciale": [
+        "Les objectifs de la fonction commerciale et les prévisions des ventes",
+        "La provocation des ventes",
+        "L'exécution et le suivi des ventes",
+    ],
+    "Fonction ressources humaines et fonction financière": [
+        "Le recrutement, la formation et la rémunération",
+        "Les besoins et les moyens de financement",
+        "Le bilan comptable, le bilan fonctionnel et l'équilibre financier",
+    ],
+}
+_GEST_BAC = {
+    "Module évaluation consolidation": [
+        "Notions comptables et établissement du bilan",
+        "Structure de l'entreprise et système d'information",
+    ],
+    "Gestion de l'approvisionnement": [
+        "La valorisation des stocks : CMUP, FIFO, LIFO",
+        "L'analyse de l'évolution du stock",
+        "La gestion prévisionnelle des stocks",
+    ],
+    "Gestion de la production": [
+        "Le calcul des coûts complets et partiels",
+        "Le choix des quantités à fabriquer : produire ou sous-traiter",
+        "La comparaison entre les prévisions et les réalisations",
+        "Le lot économique",
+    ],
+    "Gestion commerciale et gestion des ressources humaines": [
+        "L'étude du marché",
+        "La provocation, l'exécution et le suivi des ventes",
+        "Les décisions relatives aux ressources humaines",
+    ],
+    "Gestion financière": [
+        "Le financement du cycle d'investissement",
+        "Le financement du cycle d'exploitation",
+        "L'analyse du bilan fonctionnel, les ratios et le tableau de financement",
+        "Plan, programmes, budgets et budget de trésorerie",
+    ],
+}
+PROGRAMMES["التصرف"] = {
+    "الثانية ثانوي": {"*": _GEST_2, "اقتصاد وتصرف": _GEST_2},
+    "الثالثة ثانوي": {"*": _GEST_3, "اقتصاد وتصرف": _GEST_3},
+    "البكالوريا": {"*": _GEST_BAC, "اقتصاد وتصرف": _GEST_BAC},
+}
+
+PROGRAMMES["التربية المدنية"]["الثانية ثانوي"] = {"*": {
+    "الدولة الديمقراطية والمجتمع المدني": [
+        "تقديم عام: مفهوم السلطة",
+        "خصائص السلطة السياسية حتى العصور الوسطى",
+        "أنظمة الحكم في المجتمعات الإسلامية",
+        "نشأة الدولة الديمقراطية الحديثة في الغرب",
+        "التجارب التحديثية في البلدان العربية",
+        "أسس الدولة الديمقراطية الحديثة",
+        "انهيار الأنظمة الكليانية والسير نحو النموذج الديمقراطي",
+    ],
+    "دولة القانون": [
+        "دولة القانون: مفهومها",
+        "وسائل دولة القانون وهيئاتها",
+    ],
+    "المجتمع المدني": [
+        "المجتمع المدني: مفهومه وأسسه",
+        "وسائل ومجالات اشتغال المجتمع المدني",
+        "المجتمع المدني والدولة",
+    ],
+}}
+PROGRAMMES["التربية المدنية"]["الثالثة ثانوي"] = {"آداب": {
+    "المواطن والمجتمع الدولي": [
+        "المجتمع الدولي ومبادئه",
+    ],
+    "المواطن صاحب حقوق على المستوى الدولي": [
+        "حقوق الإنسان: المفاهيم والآليات الدولية للحماية",
+        "حقوق الإنسان بين الكونية والخصوصية",
+        "حقوق الإنسان والتنمية المستدامة",
+    ],
+    "المواطن أمام التحديات الدولية الراهنة": [
+        "التفاوت بين الدول في الممارسة الديمقراطية",
+        "التفاوت العلمي والتكنولوجي",
+        "الفقر",
+        "النزاعات",
+        "التدهور البيئي",
+    ],
+}}
+
+_PE_ACTS = {
+    "أنشطة التعاون والتضاد": [
+        "الألعاب والرياضات الجماعية بالكرة: كرة اليد، كرة السلة، كرة القدم، الكرة الطائرة",
+        "أنشطة التضاد المزدوج: ألعاب المضرب، تنس الطاولة",
+    ],
+    "أنشطة القوى والدقة والهواء الطلق": [
+        "ألعاب القوى: الجري والقفز والرمي",
+        "السباحة الرياضية",
+        "أنشطة الهواء الطلق: سباق التوجيه، التسلق، المشي، الدراجة",
+        "أنشطة الدقة",
+    ],
+    "الأنشطة الفنية والجمبازية": [
+        "الأنشطة البدنية الفنية: الرقص وفنون السرك",
+        "الأنشطة الجمبازية: الأكروسبور والجمباز الرياضي",
+    ],
+}
+PROGRAMMES["التربية البدنية"] = {
+    grade: {"*": _PE_ACTS}
+    for grade in ("السابعة أساسي", "الثامنة أساسي", "التاسعة أساسي", "الأولى ثانوي", "الثانية ثانوي", "الثالثة ثانوي")
+}
+
+PROGRAMMES["التربية التشكيلية"] = {
+    "السابعة أساسي": {"*": {
+        "إنجاز أعمال تشكيلية ثنائية الأبعاد على علاقة بالتشخيص": [
+            "المكونات التشكيلية المختلفة للعمل",
+            "الصياغة التصويرية للعمل",
+            "الوسائط المادية المستخدمة وأسس التأليف بينها",
+        ],
+        "إنجاز مجسمات على علاقة بالتشخيص": [
+            "الاتساق بين المضمون التعبيري والخصائص النوعية للمكونات التشكيلية",
+            "تقدير القيمة التعبيرية للانزياح",
+        ],
+    }},
+    "الثامنة أساسي": {"*": {
+        "إنجاز أعمال تشكيلية ثنائية الأبعاد على علاقة بتنظيم الفضاء": [
+            "النظام واللانظام",
+            "التوازن وعدم التوازن",
+            "الحركة والسكون",
+            "السلم والنسب",
+        ],
+        "إنجاز مجسمات على علاقة بالبناء في الفضاء": [
+            "الاتساق بين المضمون التعبيري والخصائص النوعية للمكونات التشكيلية",
+            "تقدير القيمة التعبيرية للانزياح",
+            "إبراز الاختيارات التشكيلية في الفضاء وفق منطق واضح",
+        ],
+    }},
+    "التاسعة أساسي": {"*": {
+        "إنجاز أعمال تشكيلية ثنائية الأبعاد تقوم على علاقة بين الفعل والأداة والمادة": [
+            "الأداة والأثر",
+            "الفعل والمادة",
+            "الفعل والمقاس الكبير",
+            "الفعل والمقاس الصغير",
+            "الفعل المرتجل",
+        ],
+        "إنجاز مجسمات تقوم على علاقة بين الفعل والأثر والأداة والمادة": [
+            "الاتساق بين المضمون التعبيري والخصائص النوعية للمكونات التشكيلية",
+            "تقدير القيمة التعبيرية للانزياح",
+            "إنزال اختيارات تشكيلية في الفضاء وفق منطق واضح",
+        ],
+    }},
+}
+
+PROGRAMMES["التربية الموسيقية"] = {
+    "السابعة أساسي": {"*": {
+        "الاستماع والتذوق": [
+            "عائلة الآلات الوترية: المنقورة وذات القوس",
+            "الآلات الهوائية: الخشبية والنحاسية",
+            "الآلات الإيقاعية",
+            "أسلوب الأداء: المنفرد والجماعي",
+            "الموسيقى العربية والموسيقى المتوسطية",
+        ],
+        "القراءة والإملاء": [
+            "التنقلات الصوتية: ثنائية وثلاثية وخماسية",
+            "الخلايا الإيقاعية وعلامات السكوت",
+            "المقامات: الكبير، الراست، المزموم، المحير سيكاه",
+        ],
+        "الإنشاد": [
+            "أمثلة غنائية من التراث والإنتاج الحديث",
+            "المقامات: الكبير، الراست، المزموم، المحير سيكاه، النهاوند",
+            "الموازين: دخول البراول، الدويك، الختام، البرول",
+        ],
+    }},
+    "الثامنة أساسي": {"*": {
+        "الاستماع والتذوق": [
+            "آلات التخت العربي",
+            "الارتجال: تقاسيم، استخبار، موال، عروبي",
+            "المعهد الرشيدي",
+            "خميس التراث",
+            "شخصية موسيقية عربية معاصرة",
+            "شخصية موسيقية تونسية معاصرة",
+            "الموسيقى الإفريقية والموسيقى الآسيوية",
+        ],
+        "القراءة والإملاء": [
+            "التنقلات الصوتية: ثنائية وثلاثية وخماسية",
+            "الخلايا الإيقاعية: تركيز الخلايا السابقة",
+            "المقامات: الكبير، الراست، المزموم، المحير سيكاه، الحجاز، الكردي، الحسين، السيكاه",
+        ],
+        "الإنشاد": [
+            "أمثلة غنائية من التراث والإنتاج الحديث",
+            "المقامات المقررة بالسنة السابعة، مع الحجاز والكردي والحسين والسيكاه",
+            "الموازين المقررة بالسنة السابعة، مع الدارج والفالس ووزن عربي آخر متداول",
+        ],
+    }},
+    "التاسعة أساسي": {"*": {
+        "الاستماع والتذوق": [
+            "الموشح",
+            "القصيد",
+            "الأغنية العربية المعاصرة",
+            "المتوالية، الكونشرتو، السيمفونية",
+            "آلات الأركستر السيمفوني",
+            "العصر الكلاسيكي: باخ، هايدن، موزار، فيفالدي",
+            "العصر الرومنطيقي: بيتهوفن، شوبان، مندلسون، شومان، شوبرت، برليوز",
+            "آلات أركستر الجاز",
+        ],
+        "القراءة والإملاء": [
+            "التنقلات الصوتية: ثنائية وثلاثية وخماسية",
+            "الخلايا الإيقاعية: تركيز الخلايا السابقة",
+            "المقامات: الراست، البياتي، النهاوند، مع مثال غنائي غربي",
+            "الموازين المقررة، مع وزن تونسي ووزن السماعي ووزن غربي آخر متداول",
+        ],
+        "الإنشاد": [
+            "أمثلة غنائية من التراث والإنتاج الحديث",
+            "المقامات المدروسة بالسنتين السابعة والثامنة، مع مثالين غربيين",
+            "الراست الذيل، البياتي، النهاوند، ومثال غنائي غربي",
+        ],
+    }},
+}
+
+# --- 2ème / 3ème : محاور رسمية مسماة من البرامج الحالية ---
+
+def _share(prog, sections):
+    out = {"*": prog}
+    for name in sections:
+        out[name] = prog
+    return out
+
+
+def _axis_only(names):
+    return {name: [name] for name in names}
+
+
+_M2_SCI = {
+    "Activités numériques": [
+        "Calcul dans IR",
+        "Critères de divisibilité",
+        "Suites arithmétiques et suites géométriques",
+        "Dénombrement : principe additif et arbres de choix",
+    ],
+    "Activités algébriques": [
+        "Problèmes du premier et du second degrés",
+        "Équations et inéquations du second degré à une inconnue réelle",
+        "Notion de polynômes",
+    ],
+    "Activités sur les fonctions": [
+        "Fonctions du type x ↦ ax + b",
+        "Fonctions du type x ↦ ax² + bx + c",
+        "Fonctions du type x ↦ (ax + b)/(cx + d)",
+        "Applications à des problèmes d’optimisation",
+    ],
+    "Activités géométriques": [
+        "Calcul vectoriel",
+        "Barycentre de deux ou de trois points pondérés",
+        "Translation, homothétie et rotation",
+        "Parallélisme et orthogonalité dans l’espace",
+        "Sections planes d’un solide usuel",
+        "Plan médiateur et axe d’un cercle",
+    ],
+    "Activités statistiques": [
+        "Paramètres de position d’une série statistique à une variable",
+        "Paramètres de dispersion d’une série statistique",
+        "Représentations graphiques d’une série statistique",
+    ],
+    "Activités dans un repère": [
+        "Colinéarité de deux vecteurs et équation cartésienne d’une droite",
+        "Parallélisme et orthogonalité de deux droites",
+        "Norme d’un vecteur",
+        "Distance d’un point à une droite",
+        "Équation cartésienne d’un cercle",
+    ],
+    "Activités sur les mesures de grandeurs": [
+        "Sinus, cosinus, tangente et cotangente d’un angle",
+        "Relations trigonométriques",
+        "Loi du sinus et formule d’Al Kashi",
+    ],
+}
+
+_M2_ECO = {
+    "Activités numériques": [
+        "Estimation, arrondi et ordre de grandeur",
+        "Pourcentages et proportions",
+        "Suites arithmétiques et suites géométriques",
+        "Dénombrement : principe additif et arbres de choix",
+    ],
+    "Activités algébriques": [
+        "Équations et inéquations du premier degré à une inconnue réelle",
+        "Trinôme, équations et inéquations du second degré",
+        "Systèmes de deux ou trois équations linéaires",
+        "Systèmes de deux inéquations linéaires à deux inconnues réelles",
+    ],
+    "Fonctions et représentations graphiques": [
+        "Fonctions affines par intervalles",
+        "Inéquation linéaire du premier degré à deux inconnues réelles",
+        "Fonctions du type x ↦ ax² + bx + c et x ↦ a/x",
+    ],
+    "Activités statistiques": [
+        "Paramètres de position d’une série statistique à une variable",
+        "Paramètres de dispersion d’une série statistique",
+        "Représentations graphiques d’une série statistique",
+    ],
+}
+
+_M2_LET = {
+    "Activités numériques": [
+        "Valeur approchée, arrondi et écriture scientifique d’un nombre",
+        "Pourcentages et proportions",
+        "Suites arithmétiques et suites géométriques",
+    ],
+    "Activités algébriques": [
+        "Équations et inéquations du premier degré à une inconnue réelle",
+        "Systèmes de deux équations linéaires à deux inconnues réelles",
+    ],
+    "Fonctions et représentations graphiques": [
+        "Fonctions affines par intervalles",
+        "Inéquation linéaire du premier degré à deux inconnues réelles",
+        "Fonctions du type x ↦ ax², x ↦ (x − a)² + b et x ↦ a/x + b",
+    ],
+    "Activités statistiques": [
+        "Paramètres de position d’une série statistique à une variable",
+        "Paramètres de dispersion d’une série statistique",
+        "Représentations graphiques d’une série statistique",
+    ],
+}
+
+_M3_MATH = {
+    "Analyse": [
+        "Généralités sur les fonctions",
+        "Continuité",
+        "Limites et comportement asymptotique",
+        "Dérivabilité et étude de fonctions",
+        "Fonctions circulaires",
+        "Suites numériques",
+    ],
+    "Statistiques - Probabilités": [
+        "Séries statistiques à un caractère",
+        "Séries statistiques à deux caractères",
+        "Probabilité uniforme",
+    ],
+    "Géométrie": [
+        "Produit scalaire dans le plan",
+        "Arcs orientés, angles orientés et trigonométrie",
+        "Rotations dans le plan",
+        "Nombres complexes",
+        "Vecteurs de l’espace, produit scalaire et produit vectoriel",
+        "Équations de droites, de plans et de sphères",
+    ],
+    "Arithmétique et dénombrement": [
+        "Dénombrement : combinaison, permutation, arrangement et formule du binôme",
+        "Principe de récurrence",
+        "Division euclidienne, PGCD, PPCM et nombres premiers",
+    ],
+}
+
+_M3_SCI = {
+    "Analyse": [
+        "Généralités sur les fonctions",
+        "Continuité",
+        "Limites et comportement asymptotique",
+        "Dérivabilité et étude de fonctions",
+        "Fonctions circulaires",
+        "Suites numériques",
+    ],
+    "Géométrie": [
+        "Produit scalaire dans le plan",
+        "Arcs orientés, angles orientés et trigonométrie",
+        "Nombres complexes",
+        "Vecteurs de l’espace et produit scalaire dans l’espace",
+        "Équations de droites et de plans",
+    ],
+    "Statistiques – Dénombrement- Probabilités": [
+        "Séries statistiques à un caractère",
+        "Séries statistiques à deux caractères",
+        "Dénombrement",
+        "Probabilité uniforme",
+    ],
+}
+
+_M3_INFO = {
+    "Analyse": [
+        "Suites arithmétiques, géométriques et récurrentes",
+        "Généralités sur les fonctions, limites, continuité et dérivation",
+        "Étude de fonctions",
+    ],
+    "Géométrie et activités algébriques": [
+        "Produit scalaire dans le plan",
+        "Trigonométrie",
+        "Systèmes linéaires",
+    ],
+    "Dénombrement, probabilité": [
+        "Dénombrement",
+        "Probabilité sur un ensemble fini",
+        "Cas de l’équiprobabilité",
+    ],
+    "Logique, arithmétique et systèmes de numération": [
+        "Logique : proposition, table de vérité et connecteurs",
+        "Principe de récurrence",
+        "Arithmétique : division euclidienne, PGCD, PPCM et nombres premiers",
+        "Systèmes de numération de bases 2, 8 et 16",
+    ],
+}
+
+_M3_ECO = {
+    "Analyse": [
+        "Généralités sur les fonctions",
+        "Continuité, limites et dérivation",
+        "Étude de fonctions",
+        "Suites arithmétiques, géométriques et récurrentes",
+        "Principe de récurrence",
+    ],
+    "Statistiques – Dénombrement- Probabilités": [
+        "Séries statistiques à un caractère",
+        "Séries statistiques à deux caractères",
+        "Dénombrement",
+        "Probabilité uniforme",
+    ],
+    "Algèbre": [
+        "Systèmes d’équations linéaires",
+        "Théorie des graphes",
+    ],
+}
+
+_M3_LET = {
+    "Analyse": [
+        "Problèmes du second degré",
+        "Dérivabilité et étude de fonctions",
+        "Suites arithmétiques, géométriques et récurrentes",
+    ],
+    "Statistiques – Dénombrement- Probabilités": [
+        "Séries statistiques à un caractère",
+        "Séries statistiques à deux caractères",
+        "Dénombrement",
+        "Probabilité uniforme",
+    ],
+}
+
+_P2_SCI = {
+    "Circuits électriques": [
+        "Puissance et énergie électriques",
+        "Conductibilité électrique, résistance et résistivité",
+        "Récepteurs passifs et récepteurs actifs",
+        "Dipôle actif et caractéristique d’un générateur",
+        "Courant alternatif",
+        "Champ magnétique",
+    ],
+    "Forces, mouvements et pression": [
+        "Interactions mécaniques et équilibre d’un solide",
+        "Équilibre d’un solide mobile autour d’un axe fixe",
+        "Mouvement du point matériel",
+        "Pression en un point d’un liquide",
+        "Poussée d’Archimède",
+    ],
+    "Énergie et contrôle": [
+        "Énergie cinétique, énergie potentielle et énergie mécanique",
+        "Énergie thermique",
+        "Travail et puissance",
+    ],
+    "Lumière": [
+        "Réflexion de la lumière",
+        "Réfraction de la lumière",
+    ],
+    "Terre et univers": [
+        "Gravitation universelle",
+        "Pression atmosphérique",
+    ],
+    "La matière": [
+        "Modèle de l’atome, élément chimique et répartition des électrons",
+        "Liaison chimique",
+        "Classification périodique des éléments",
+        "Mole et grandeurs molaires",
+        "Réaction chimique et bilan de matière",
+    ],
+    "Les solutions": [
+        "Électrolytes, dissolution et précipitation",
+        "Tests d’identification de quelques ions",
+        "Solutions aqueuses d’acide et solutions aqueuses de base",
+        "Ionisation propre de l’eau et notion de pH",
+        "Acides forts, acides faibles, bases fortes et bases faibles",
+        "Réaction d’un acide fort avec une base forte",
+    ],
+    "Chimie organique": [
+        "Structure et nomenclature des hydrocarbures aliphatiques",
+        "Réactions spécifiques des hydrocarbures aliphatiques",
+        "Polymères",
+    ],
+}
+
+_P2_INFO = {
+    "Circuits électriques et électroniques": [
+        "Puissance et énergie électriques",
+        "Récepteurs passifs et récepteurs actifs",
+        "Dipôle actif et caractéristique d’un générateur",
+        "Courant alternatif",
+        "Diode et transistor",
+    ],
+    "Forces, mouvements et pression": [
+        "Interactions mécaniques et équilibre d’un solide",
+        "Mouvement du point matériel",
+        "Pression et poussée d’Archimède",
+    ],
+    "Énergie et contrôle": [
+        "Énergie cinétique, énergie potentielle et énergie mécanique",
+        "Travail et puissance",
+    ],
+    "Lumière": [
+        "Réflexion de la lumière",
+        "Réfraction de la lumière",
+    ],
+    "La matière": [
+        "Modèle de l’atome et élément chimique",
+        "Liaison chimique",
+        "Mole et grandeurs molaires",
+    ],
+    "Les solutions aqueuses acides et basiques": [
+        "Caractère acide, basique ou neutre d’une solution aqueuse",
+        "pH d’une solution",
+        "Effet d’une dilution sur le pH",
+    ],
+    "Chimie organique : les matières plastiques": [
+        "Matières plastiques",
+    ],
+}
+
+_P3_MATH = {
+    "Les interactions dans l’univers": [
+        "Interaction électrique : loi de Coulomb et champ électrique",
+        "Interaction magnétique et champ magnétique",
+        "Interaction électromagnétique et force de Laplace",
+        "Interaction gravitationnelle",
+        "Interaction forte et cohésion de la matière",
+    ],
+    "Mouvements": [
+        "Cinématique du point",
+        "Mouvements rectilignes",
+        "Lois de Newton",
+        "Énergie cinétique",
+        "Mouvements dans un champ uniforme",
+        "Mouvement d’une particule chargée dans un champ magnétique",
+    ],
+    "Optique": [
+        "Lentilles minces",
+        "Applications des lentilles",
+    ],
+    "Oxydoréduction": [
+        "Réactions d’oxydoréduction",
+        "Étude de quelques réactions d’oxydoréduction",
+    ],
+    "Acides et bases de Brönsted": [
+        "Acides et bases de Brönsted",
+        "Couples acide-base et réactions acide-base",
+    ],
+    "Chimie organique": [
+        "Analyse des composés organiques",
+        "Alcools, acides carboxyliques, amines et acides aminés",
+        "Notion de fonction organique",
+    ],
+    "Mesure d’une quantité de matière": [
+        "Dosages à l’aide d’une réaction chimique",
+        "Mesure d’une grandeur physique",
+    ],
+}
+
+_P3_SCI = {
+    "Les interactions dans l’univers": [
+        "Interaction électrique : loi de Coulomb et champ électrique",
+        "Interaction magnétique et champ magnétique",
+        "Interaction électromagnétique et force de Laplace",
+        "Interaction gravitationnelle",
+        "Interaction forte et cohésion de la matière",
+    ],
+    "Mouvements de translation": [
+        "Cinématique du point",
+        "Mouvements rectilignes",
+        "Lois de Newton",
+        "Énergie cinétique",
+        "Mouvements dans un champ uniforme",
+    ],
+    "Systèmes optiques et images": [
+        "Lentilles minces",
+        "Applications des lentilles",
+    ],
+    "Oxydoréduction": [
+        "Réactions d’oxydoréduction",
+    ],
+    "Acides et bases de Brönsted": [
+        "Acides et bases de Brönsted",
+        "Couples acide-base et réactions acide-base",
+    ],
+    "Chimie organique": [
+        "Analyse des composés organiques",
+        "Alcools, acides carboxyliques, amines et acides aminés",
+    ],
+    "Mesure d’une quantité de matière": [
+        "Dosages à l’aide d’une réaction chimique",
+        "Mesure d’une grandeur physique",
+    ],
+    "Évolution d’un système chimique": [
+        "Avancement d’une réaction chimique",
+        "Transformation totale et transformation limitée",
+    ],
+}
+
+_P3_TECH = {
+    "Interaction électromagnétique": [
+        "Interaction électromagnétique",
+        "Force de Laplace",
+    ],
+    "Mouvements": [
+        "Cinématique du point",
+        "Lois de Newton",
+        "Mouvements dans un champ uniforme",
+    ],
+    "Amplificateur opérationnel": [
+        "Amplificateur opérationnel",
+    ],
+    "Systèmes optiques et images": [
+        "Lentilles minces",
+        "Applications des lentilles",
+    ],
+    "Oxydoréduction": [
+        "Réactions d’oxydoréduction",
+    ],
+    "Acides et bases": [
+        "Acides et bases",
+        "Réactions acide-base",
+    ],
+    "Mesure d’une quantité de matière": [
+        "Dosages",
+    ],
+    "Chimie organique": [
+        "Chimie organique",
+    ],
+}
+
+_P3_INFO = {
+    "Interactions dans l’univers": [
+        "Interaction électrique",
+        "Interaction magnétique",
+        "Interaction gravitationnelle",
+    ],
+    "Mouvements": [
+        "Cinématique du point",
+        "Lois de Newton",
+    ],
+    "Circuits électriques et électroniques": [
+        "Dipôles électrocinétiques",
+        "Modèles de Thévenin et de Norton",
+        "Association de générateurs",
+        "Portes logiques",
+    ],
+    "Optique": [
+        "Lentilles minces",
+    ],
+    "Les solutions": [
+        "Électrolytes",
+        "pH des solutions aqueuses",
+        "Réaction d’un acide fort avec une base forte",
+    ],
+    "Oxydoréduction": [
+        "Réactions d’oxydoréduction",
+    ],
+    "Chimie organique": [
+        "Structure et nomenclature des hydrocarbures aliphatiques",
+        "Réactions spécifiques des hydrocarbures aliphatiques",
+        "Polyéthène",
+    ],
+}
+
+_S2_SCI = {
+    "Exploitation rationnelle des ressources géologiques": [
+        "La carte topographique",
+        "Notions de stratigraphie et de tectonique",
+        "La carte géologique",
+        "Les ressources en eau et leur exploitation",
+        "Les phosphates ou le pétrole",
+    ],
+    "Gestion rationnelle des écosystèmes": [
+        "Notion d’écosystème : biotope et biocénose",
+        "Adaptation des êtres vivants à leur milieu",
+        "Répartition des végétaux en Tunisie",
+        "Relations trophiques et cycle de la matière",
+        "Gestion rationnelle de l’écosystème et développement durable",
+    ],
+    "Les êtres vivants : unité d’organisation, reproduction conforme et diversité": [
+        "La cellule, unité de structure des êtres vivants",
+        "Notion d’information génétique",
+        "La mitose, mécanisme de la reproduction conforme",
+        "Localisation, nature et structure de l’information génétique",
+    ],
+}
+
+_S2_LET = {
+    "Hygiène alimentaire et risques liés à la pollution, au parasitisme et aux intoxications": [
+        "Hygiène alimentaire",
+        "Eau potable et risques liés à la pollution",
+        "Étude d’un exemple de parasitose",
+        "La toxicomanie",
+        "Le SIDA",
+    ],
+    "Le milieu intérieur et la régulation de la glycémie": [
+        "La constance du milieu intérieur",
+        "La régulation de la glycémie",
+    ],
+}
+
+_S3_SCI = {
+    "Nutrition et santé": [
+        "La malnutrition",
+        "Les besoins nutritionnels de l’Homme",
+        "Des aliments aux nutriments : digestion et enzymes",
+        "Utilisation des nutriments par l’organisme",
+        "Nutrition et environnement",
+        "Milieu intérieur et homéostasie",
+        "Excrétion urinaire",
+        "Régulation de la glycémie",
+    ],
+    "L’information génétique, sa nature et son expression": [
+        "Caractère héréditaire, phénotype et génotype",
+        "Expression de l’information génétique",
+        "Techniques du génie génétique",
+    ],
+    "L’information génétique : son expression et sa transmission": [
+        "Origine de la diversité génétique : mutations et reproduction sexuée",
+        "Transmission d’un couple d’allèles autosomal",
+        "Transmission d’un couple d’allèles lié au sexe",
+    ],
+    "Dynamique du globe terrestre et évolution": [
+        "Structure et composition du globe terrestre",
+        "La tectonique des plaques",
+        "L’évolution biologique",
+    ],
+}
+
+_S3_MATH = {
+    "Nutrition et santé": [
+        "La malnutrition",
+        "Les besoins nutritionnels qualitatifs et quantitatifs",
+        "La ration alimentaire équilibrée",
+        "Alimentation et développement durable",
+        "Milieu intérieur",
+        "Excrétion urinaire",
+        "Régulation de la glycémie",
+    ],
+    "L’information génétique et son expression": [
+        "Caractère héréditaire, information génétique, phénotype et génotype",
+        "Origine de la diversité génétique : mutation et méiose",
+        "Expression de l’information génétique",
+        "Transmission d’un couple d’allèles chez les diploïdes",
+    ],
+}
+
+_S3_LET = {
+    "Les êtres vivants : unité d’organisation - reproduction conforme": [
+        "La cellule, unité de structure des êtres vivants",
+        "La mitose, mécanisme de la reproduction conforme",
+    ],
+    "L’information génétique et la diversité biologique": [
+        "Espèce, variété, lignée et caractère héréditaire",
+        "Localisation, nature et structure de l’information génétique",
+        "Mutation et méiose, sources de diversité",
+    ],
+    "Génétique humaine et prévention des maladies héréditaires": [
+        "Caryotype humain et aberrations chromosomiques",
+        "Hérédité autosomale et hérédité liée au sexe",
+        "Risque de la consanguinité",
+    ],
+}
+
+_H2_LET = _axis_only([
+    "الحضارات القديمة في الشرق والعالم المتوسطي",
+    "التطور الحضاري والتحولات التاريخية في المشرق والمغرب الإسلاميين في العصر الوسيط",
+    "العلاقة بين العالم الإسلامي والغرب المسيحي من القرن الرابع للهجرة إلى سقوط غرناطة",
+])
+_H2_SCI = _axis_only([
+    "الحضارات القديمة في الشرق والعالم المتوسطي",
+    "التطور الحضاري والتحولات التاريخية في المشرق إلى نهاية القرن الخامس للهجرة",
+    "التطور الحضاري والتحولات التاريخية في المغرب إلى القرن التاسع للهجرة",
+    "العالم المتوسطي في القرن 16 م",
+])
+_H3_LET = _axis_only([
+    "أوروبا والعالم المتوسطي في القرن السادس عشر",
+    "تحولات العالم الغربي في القرنين السابع عشر والثامن عشر",
+    "الإمبراطورية العثمانية والمغرب العربي في القرن الثامن عشر",
+    "الثورة الصناعية وتركيز الاقتصاد الرأسمالي في القرن التاسع عشر",
+    "النهضة العربية الحديثة وتطور الإيالة التونسية في القرن التاسع عشر",
+])
+_H3_SCI = _axis_only([
+    "التحولات الفكرية والاقتصادية والاجتماعية في أوروبا في العصر الحديث",
+    "أزمة الإيالة التونسية في القرن التاسع عشر",
+    "أزمات القرن العشرين وتحولاته",
+])
+
+_G2_LET = _axis_only([
+    "المدن تنظّم المجال",
+    "تنظيم المجالات الريفية",
+    "شبكات النقل والاتصال ودورها في تنظيم المجال",
+    "التهيئة الترابية",
+])
+_G2_SCI = _axis_only([
+    "العالم العربي",
+    "البلاد التونسية",
+])
+_G3_LET = _axis_only([
+    "المجال والتنمية في العالم العربي",
+    "البلاد التونسية: دراسة عامة",
+    "أقاليم البلاد التونسية",
+])
+_G3_SCI = _axis_only([
+    "مجال عالمي مترابط ومتفاوت",
+    "الشمال: الأقطاب المتحكمة في المجال العالمي",
+    "الجنوب",
+])
+
+_EN2 = {
+    "Family life and relationships": [
+        "Family composition", "Feelings and love", "Cooperation and respect for others",
+    ],
+    "Science and technology": [
+        "Computers, Internet and multimedia", "Inventions and communications technologies", "Medicine, research and health",
+    ],
+    "Social problems": [
+        "Violence and youth problems", "Discrimination", "Poverty and unemployment",
+    ],
+    "Communicating with others": [
+        "Correspondence and e-mail", "Friendship and club membership",
+    ],
+    "Social life": [
+        "Travel and holidays", "Entertainment and hobbies", "Sports",
+    ],
+    "Education": [
+        "School life and exams", "Qualifications", "Distance learning",
+    ],
+    "Professional life": [
+        "Employment, jobs and careers", "Training and promotion",
+    ],
+    "Attitudes and values": [
+        "Civism and voluntary work", "Tolerance and democracy",
+    ],
+    "Rights and duties": [
+        "Human rights", "Equality and citizenship", "Law and justice",
+    ],
+    "Ecology": [
+        "Quality of life", "Environmental issues",
+    ],
+    "Media and arts": [
+        "Arts, cinema and music", "Newspapers, TV and libraries",
+    ],
+    "Grammar": [
+        "Present perfect and past progressive",
+        "Going to and will",
+        "Comparatives and superlatives",
+        "Passive voice",
+        "Reported speech",
+        "Conditional sentences",
+        "Modals",
+        "Relative clauses",
+        "Used to",
+    ],
+}
+_EN2_ECO = dict(_EN2)
+_EN2_ECO["Economics"] = [
+    "Industrial relations",
+    "Employment and training",
+    "Job hunting",
+    "Advertising",
+    "Offices and office work",
+    "Business correspondence",
+    "Purchasing power",
+    "Accountancy",
+]
+_EN2_ARTS = dict(_EN2)
+_EN2_ARTS["Arts"] = [
+    "Literary extracts",
+    "Poems",
+    "Short stories",
+    "Plays",
+]
+
+_EN3 = {
+    "Family life and relationships": [
+        "Family composition", "Family roles", "Generation gap",
+    ],
+    "Science and inventions": [
+        "Genetic engineering", "Inventions and experiments", "Scientific and medical research",
+    ],
+    "Technology": [
+        "Computers and mobile phones", "Multimedia and communications technologies", "New technology and daily life",
+    ],
+    "Entertainment": [
+        "Travel and holidays", "Leisure activities", "Sports",
+    ],
+    "Social problems": [
+        "Violence and youth problems", "Discrimination", "Poverty",
+    ],
+    "Relating to others": [
+        "Correspondence and e-mail", "Friendship", "Communities",
+    ],
+    "Education": [
+        "School life and exams", "Students’ rights and duties", "Autonomous learners",
+    ],
+    "Professional life": [
+        "Employment and careers", "Success and failure", "New types of jobs",
+    ],
+    "Attitudes and values": [
+        "Tolerance and solidarity", "Citizenship and human rights", "Leadership and great people",
+    ],
+    "Ecology": [
+        "Quality of life", "Environmental issues",
+    ],
+    "Media and arts": [
+        "Arts, cinema and music", "Newspapers, TV and libraries",
+    ],
+    "Grammar": [
+        "Present perfect versus simple past",
+        "Past perfect",
+        "Passive voice",
+        "Reported speech",
+        "Conditional sentences",
+        "Modals",
+        "Relative clauses",
+        "Indirect questions",
+        "Used to and would",
+        "Phrasal verbs",
+    ],
+}
+
+_FR2 = {
+    "L’oral": [
+        "Informer / s’informer",
+        "Présenter / exposer",
+        "Expliquer / justifier",
+        "Discuter : prise de position et débat",
+    ],
+    "La lecture": [
+        "Textes littéraires : extraits",
+        "Œuvres intégrales : nouvelles, récits biographiques et récits de fiction",
+        "Roman du XIXe et du XXe siècles",
+        "Théâtre du XXe siècle",
+        "Textes documentaires, textes journalistiques et bandes dessinées",
+    ],
+    "L’écriture": [
+        "Produire un texte explicatif",
+        "Produire un texte argumentatif",
+        "Résumer",
+        "Rendre compte",
+    ],
+}
+_FR3_LET = {
+    "L’oral": [
+        "Informer / s’informer",
+        "Présenter / exposer",
+        "Expliquer / justifier",
+        "Discuter : point de vue personnel et argumentation",
+    ],
+    "La lecture": [
+        "Roman",
+        "Théâtre",
+        "Poésie",
+        "Littérature d’idées",
+        "Œuvres intégrales : contes, nouvelles, roman et théâtre",
+    ],
+    "L’écriture": [
+        "Produire un texte explicatif",
+        "Produire un texte argumentatif",
+        "Résumer",
+        "Rendre compte",
+    ],
+}
+_FR3_SCI = {
+    "L’oral": [
+        "Informer / s’informer",
+        "Présenter / exposer",
+        "Expliquer / justifier",
+        "Discuter : point de vue personnel et argumentation",
+    ],
+    "La lecture": [
+        "Textes littéraires : extraits",
+        "Œuvres intégrales : une nouvelle ou un roman, et une pièce de théâtre",
+        "Documents scientifiques et techniques",
+        "Documents iconographiques",
+    ],
+    "L’écriture": [
+        "Produire un texte explicatif",
+        "Produire un texte argumentatif",
+        "Résumer",
+        "Rendre compte",
+    ],
+}
+
+_AR2_LET = {
+    "الأدب": [
+        "الشعر الجاهلي",
+        "الشعر في صدر الإسلام",
+        "الشعر في العصر الأموي",
+        "النثر في العصر الجاهلي",
+        "النثر في العصر الأموي",
+    ],
+    "المحفوظات": [
+        "محفوظات منتقاة من النصوص المتداولة في حصص الشرح والمطالعة",
+    ],
+    "المسائل الحضارية": [
+        "الصداقة والحب",
+        "التعاون والتنافس",
+        "العنف والتسامح",
+        "الرسالة العادية والرسالة الإلكترونية",
+        "الصحافة المكتوبة والصحافة المرئية",
+        "حوار الحضارات عند المفكرين العرب قديما",
+        "حوار الحضارات عند المفكرين العرب في العصر الحديث",
+    ],
+    "المطالعة": [
+        "الرواية: مختارات من روايات",
+        "القصص: مجموعات قصصية",
+        "المسرحيات",
+    ],
+    "اللغة": [
+        "صيغة الفعل وزمانه",
+        "الحروف المحددة للزمن",
+        "مفهوم الانقضاء وعدمه",
+        "مفهوم الوجوب والإمكان",
+        "الجملة المعبرة عن الشرط",
+        "الجذر والصيغ والأوزان",
+        "صيغ الأفعال المزيدة",
+        "أهم الأسماء المشتقة",
+    ],
+    "الإنتاج الكتابي": [
+        "الإنتاج الكتابي",
+    ],
+    "التعريب": [
+        "نصوص ميسرة غير طويلة",
+        "نصوص أدبية وحضارية",
+        "نصوص مكتوبة بفصحى سليمة",
+    ],
+}
+
+_I2_INFO = {
+    "Culture informatique": [
+        "Histoire de l’informatique",
+        "L’information : présentation et sécurité",
+        "Logiciels : présentation et domaines d’application",
+    ],
+    "Architecture d’un micro-ordinateur": [
+        "Composants internes",
+        "Périphériques d’entrée, de sortie et d’entrée/sortie",
+        "Unités de stockage",
+    ],
+    "Système d’exploitation et réseaux": [
+        "Système d’exploitation",
+        "Réseau local",
+    ],
+    "Éléments de multimédia": [
+        "Traitement de textes",
+        "Image, son et vidéo",
+    ],
+    "Internet": [
+        "Présentation d’Internet",
+        "Services d’Internet",
+        "Projet",
+    ],
+    "Éléments de présentation": [
+        "Création de diaporamas",
+        "Création de pages web",
+    ],
+    "Introduction à la programmation": [
+        "Étapes de résolution d’un problème",
+        "Structures de données",
+        "Structures de contrôle",
+        "Sous-programmes",
+    ],
+}
+_I2_ECO = {
+    "Culture informatique": [
+        "Historique de l’informatique",
+        "L’information : présentation et sécurité",
+        "Logiciels",
+    ],
+    "Architecture d’un micro-ordinateur": [
+        "Composants internes",
+        "Périphériques",
+        "Unités de stockage",
+    ],
+    "Système d’exploitation et réseaux": [
+        "Système d’exploitation",
+        "Réseau local",
+    ],
+    "Internet": [
+        "Présentation d’Internet",
+        "Services d’Internet",
+        "Projet",
+    ],
+    "Bureautique": [
+        "Traitement de textes",
+        "Tableur",
+    ],
+    "Éléments de présentation": [
+        "Création de diaporamas",
+        "Création de pages web",
+    ],
+    "Projet": [
+        "Projet multimédia",
+    ],
+}
+_I3_INFO = {
+    "Algorithmique et programmation": [
+        "Structures de données",
+        "Structures de contrôle",
+        "Sous-programmes",
+        "Algorithmes de tri et de recherche",
+        "Algorithmes d’arithmétique",
+        "Algorithmes d’approximation",
+    ],
+    "Technologies de l’information et de la communication": [
+        "Information et communication",
+        "Production électronique",
+        "Publication électronique",
+        "Projet : site web statique",
+    ],
+    "Systèmes d’exploitation": [
+        "Fonctions d’un système d’exploitation",
+        "Installation et configuration d’un système d’exploitation",
+    ],
+    "Réseaux": [
+        "Introduction aux réseaux",
+        "Protocoles réseaux",
+        "Équipements matériels",
+        "Configuration et administration d’un réseau local",
+    ],
+}
+_I3_SCI = {
+    "Introduction à l’informatique": [
+        "Définitions",
+        "Domaines d’application",
+    ],
+    "Architecture d’un micro-ordinateur": [
+        "Unité centrale",
+        "Périphériques et supports de stockage",
+    ],
+    "Système d’exploitation": [
+        "Présentation et types",
+        "Principales fonctionnalités",
+    ],
+    "Réseaux": [
+        "Réseaux informatiques",
+        "Internet",
+    ],
+    "Démarche de résolution": [
+        "Étapes de résolution",
+        "Analyse modulaire",
+    ],
+    "Structures de données": [
+        "Constantes, variables et types de données",
+    ],
+    "Structures de contrôle simples": [
+        "Entrée, affectation et sortie",
+    ],
+    "Structures de contrôle": [
+        "Structures conditionnelles",
+        "Structures itératives complètes",
+    ],
+}
+_I3_ECO = {
+    "Publication électronique": [
+        "Traitement de textes",
+        "Tableur",
+    ],
+    "Éléments de présentation": [
+        "Présentation",
+    ],
+    "Internet": [
+        "Internet",
+    ],
+    "Base de données": [
+        "Base de données",
+    ],
+}
+
+_T2_SCI = {
+    "Analyse fonctionnelle d’un système technique": [
+        "Modélisation d’un système technique",
+        "Analyse fonctionnelle structurée",
+        "GRAFCET",
+    ],
+    "Définition graphique d’un produit": [
+        "Dessin d’ensemble",
+        "Cotation fonctionnelle",
+        "Dessin de définition d’une pièce",
+    ],
+    "Comportement des matériaux": [
+        "Caractéristiques mécaniques",
+        "Traction simple",
+    ],
+    "Fonctions logiques universelles": [
+        "Fonctions NOR et NAND",
+        "Fonction mémoire",
+    ],
+    "Étude des solutions constructives": [
+        "Liaisons mécaniques",
+        "Représentation d’une solution constructive",
+    ],
+    "Fonctions électroniques": [
+        "Fonction commutation par transistor",
+    ],
+}
+_T2_INFO = {
+    "Analyse fonctionnelle d’un système": [
+        "Fonction globale d’un produit",
+        "Fonctionnement d’un système technique",
+    ],
+    "Systèmes de numération et codes": [
+        "Codage binaire et hexadécimal",
+        "Arithmétique binaire",
+    ],
+    "Définition graphique d’un produit": [
+        "Lecture d’un dessin d’ensemble",
+        "Extraction d’un composant",
+    ],
+    "Fonctions logiques universelles": [
+        "Fonctions logiques universelles",
+        "Logigramme",
+    ],
+    "Systèmes combinatoires": [
+        "Simplification d’équations logiques",
+        "Système combinatoire",
+    ],
+    "Éléments de transmission": [
+        "Chaîne de transmission de mouvement",
+    ],
+    "Fonction commutation": [
+        "Fonctions électroniques à base de transistors",
+    ],
+}
+_T3_MECA = {
+    "Analyse fonctionnelle": [
+        "Analyse fonctionnelle externe d’un produit",
+        "Cahier des charges fonctionnel",
+    ],
+    "Analyse structurelle": [
+        "Définition des éléments d’un produit",
+        "Liaisons mécaniques",
+        "Transmission de mouvement",
+    ],
+    "Analyse comportementale": [
+        "Comportement statique du solide indéformable",
+        "Comportement du solide déformable",
+    ],
+}
+_T3_ELEC = {
+    "Automatique": [
+        "Analyse fonctionnelle interne d’un produit",
+        "Microcontrôleurs",
+        "Notions d’asservissement linéaire",
+    ],
+    "Électrotechnique": [
+        "Moteur à courant continu",
+        "Moteur pas à pas à aimant permanent",
+    ],
+    "Électronique": [
+        "Amplificateurs linéaires intégrés",
+    ],
+}
+
+PROGRAMMES["الرياضيات"]["الثانية ثانوي"] = {
+    "*": _M2_SCI,
+    "علوم تجريبية": _M2_SCI,
+    "علوم الإعلامية": _M2_SCI,
+    "تقنية": _M2_SCI,
+    "رياضيات": _M2_SCI,
+    "اقتصاد وتصرف": _M2_ECO,
+    "آداب": _M2_LET,
+    "رياضة": {},
+}
+PROGRAMMES["الرياضيات"]["الثالثة ثانوي"] = {
+    "*": _M3_SCI,
+    "رياضيات": _M3_MATH,
+    "علوم تجريبية": _M3_SCI,
+    "تقنية": _M3_SCI,
+    "علوم الإعلامية": _M3_INFO,
+    "اقتصاد وتصرف": _M3_ECO,
+    "آداب": _M3_LET,
+    "رياضة": {},
+}
+
+PROGRAMMES.setdefault("الفيزياء", {})
+PROGRAMMES["الفيزياء"]["الثانية ثانوي"] = {
+    "*": _P2_SCI,
+    "علوم تجريبية": _P2_SCI,
+    "تقنية": _P2_SCI,
+    "رياضيات": _P2_SCI,
+    "علوم الإعلامية": _P2_INFO,
+    "رياضة": {},
+}
+PROGRAMMES["الفيزياء"]["الثالثة ثانوي"] = {
+    "*": _P3_SCI,
+    "علوم تجريبية": _P3_SCI,
+    "رياضيات": _P3_MATH,
+    "تقنية": _P3_TECH,
+    "علوم الإعلامية": _P3_INFO,
+    "رياضة": {},
+}
+
+PROGRAMMES.setdefault("علوم الحياة والأرض", {})
+PROGRAMMES["علوم الحياة والأرض"]["الثانية ثانوي"] = {
+    "*": _S2_SCI,
+    "علوم تجريبية": _S2_SCI,
+    "رياضيات": _S2_SCI,
+    "تقنية": _S2_SCI,
+    "آداب": _S2_LET,
+    "اقتصاد وتصرف": _S2_LET,
+    "رياضة": {},
+}
+PROGRAMMES["علوم الحياة والأرض"]["الثالثة ثانوي"] = {
+    "*": _S3_SCI,
+    "علوم تجريبية": _S3_SCI,
+    "رياضيات": _S3_MATH,
+    "تقنية": _S3_SCI,
+    "آداب": _S3_LET,
+    "اقتصاد وتصرف": _S3_LET,
+    "رياضة": {},
+}
+
+PROGRAMMES.setdefault("التاريخ", {})
+PROGRAMMES["التاريخ"]["الثانية ثانوي"] = {
+    "*": _H2_SCI,
+    "آداب": _H2_LET,
+    "اقتصاد وتصرف": _H2_LET,
+    "علوم تجريبية": _H2_SCI,
+    "رياضيات": _H2_SCI,
+    "تقنية": _H2_SCI,
+    "علوم الإعلامية": _H2_SCI,
+}
+PROGRAMMES["التاريخ"]["الثالثة ثانوي"] = {
+    "*": _H3_SCI,
+    "آداب": _H3_LET,
+    "اقتصاد وتصرف": _H3_LET,
+    "علوم تجريبية": _H3_SCI,
+    "رياضيات": _H3_SCI,
+    "تقنية": _H3_SCI,
+    "علوم الإعلامية": _H3_SCI,
+}
+
+PROGRAMMES.setdefault("الجغرافيا", {})
+PROGRAMMES["الجغرافيا"]["الثانية ثانوي"] = {
+    "*": _G2_SCI,
+    "آداب": _G2_LET,
+    "اقتصاد وتصرف": _G2_LET,
+    "علوم تجريبية": _G2_SCI,
+    "رياضيات": _G2_SCI,
+    "تقنية": _G2_SCI,
+    "علوم الإعلامية": _G2_SCI,
+}
+PROGRAMMES["الجغرافيا"]["الثالثة ثانوي"] = {
+    "*": _G3_SCI,
+    "آداب": _G3_LET,
+    "اقتصاد وتصرف": _G3_LET,
+    "علوم تجريبية": _G3_SCI,
+    "رياضيات": _G3_SCI,
+    "تقنية": _G3_SCI,
+    "علوم الإعلامية": _G3_SCI,
+}
+
+PROGRAMMES.setdefault("اللغة الإنجليزية", {})
+PROGRAMMES["اللغة الإنجليزية"]["الثانية ثانوي"] = {
+    "*": _EN2,
+    "آداب": _EN2_ARTS,
+    "اقتصاد وتصرف": _EN2_ECO,
+    "علوم تجريبية": _EN2,
+    "رياضيات": _EN2,
+    "تقنية": _EN2,
+    "علوم الإعلامية": _EN2,
+}
+PROGRAMMES["اللغة الإنجليزية"]["الثالثة ثانوي"] = _share(_EN3, [
+    "آداب", "اقتصاد وتصرف", "علوم تجريبية", "رياضيات", "تقنية", "علوم الإعلامية",
+])
+
+PROGRAMMES.setdefault("اللغة الفرنسية", {})
+PROGRAMMES["اللغة الفرنسية"]["الثانية ثانوي"] = _share(_FR2, [
+    "آداب", "اقتصاد وتصرف", "علوم تجريبية", "رياضيات", "تقنية", "علوم الإعلامية",
+])
+PROGRAMMES["اللغة الفرنسية"]["الثالثة ثانوي"] = {
+    "*": _FR3_SCI,
+    "آداب": _FR3_LET,
+    "اقتصاد وتصرف": _FR3_SCI,
+    "علوم تجريبية": _FR3_SCI,
+    "رياضيات": _FR3_SCI,
+    "تقنية": _FR3_SCI,
+    "علوم الإعلامية": _FR3_SCI,
+}
+
+_AR2 = PROGRAMMES.get("اللغة العربية", {}).get("الثانية ثانوي", {})
+_AR2 = dict(_AR2)
+_AR2["آداب"] = _AR2_LET
+PROGRAMMES.setdefault("اللغة العربية", {})["الثانية ثانوي"] = _AR2
+
+PROGRAMMES.setdefault("الإعلامية", {})
+PROGRAMMES["الإعلامية"]["الثانية ثانوي"] = {
+    "*": _I2_INFO,
+    "علوم الإعلامية": _I2_INFO,
+    "علوم تجريبية": _I2_INFO,
+    "رياضيات": _I2_INFO,
+    "تقنية": _I2_INFO,
+    "آداب": _I2_ECO,
+    "اقتصاد وتصرف": _I2_ECO,
+}
+PROGRAMMES["الإعلامية"]["الثالثة ثانوي"] = {
+    "*": _I3_SCI,
+    "علوم الإعلامية": _I3_INFO,
+    "علوم تجريبية": _I3_SCI,
+    "رياضيات": _I3_SCI,
+    "تقنية": _I3_SCI,
+    "اقتصاد وتصرف": _I3_ECO,
+}
+
+PROGRAMMES.setdefault("التكنولوجيا", {})
+PROGRAMMES["التكنولوجيا"]["الثانية ثانوي"] = {
+    "*": _T2_SCI,
+    "علوم تجريبية": _T2_SCI,
+    "علوم الإعلامية": _T2_INFO,
+    "تقنية": _T2_SCI,
+}
+PROGRAMMES["التكنولوجيا"]["الثالثة ثانوي"] = {
+    "*": _T3_MECA,
+    "تقنية": _T3_MECA,
+}
+
 
 def lesson_program(subject, grade, section=None):
     subject = normalize_subject(subject)
+    if not subject_taught(subject, grade, section):
+        return {}
     by_grade = PROGRAMMES.get(subject, {}).get(grade, {})
     if not by_grade:
         return {}

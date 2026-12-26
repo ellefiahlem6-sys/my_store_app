@@ -1,15 +1,22 @@
 import base64
 import functools
 import hashlib
+import hmac
 import io
 import json
 import logging
 import math
 import os
 import re
+import secrets
+import smtplib
 import sqlite3
+import urllib.error
+import urllib.request
 import uuid
-from datetime import datetime
+from email.message import EmailMessage
+from email.utils import formataddr
+from datetime import datetime, timedelta
 from typing import Literal, Optional
 
 import pandas as pd
@@ -23,7 +30,7 @@ from docx.shared import Inches, Mm, Pt
 from openai import OpenAI
 from pydantic import BaseModel
 
-from programmes import lesson_program
+from programmes import lesson_program, subject_taught
 
 logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("edu-assistant")
@@ -33,7 +40,7 @@ log = logging.getLogger("edu-assistant")
 DEFAULT_MODEL = "gpt-6.1-sol"
 DEFAULT_VISION_MODEL = "gpt-6.1-terra"
 FALLBACK_MODEL = "gpt-4o"  # يُستعمل تلقائياً إن لم يتوفر النموذج في حسابك
-DB_PATH = "history.db"
+DB_PATH = os.environ.get("DB_PATH", "history.db")
 
 # ---- الحد الشهري المجاني. الدفع نفسه مؤجّل إلى ما بعد الإطلاق ----
 LIMITS_ENABLED = True
@@ -1010,7 +1017,7 @@ def using_pg():
 def db():
     if using_pg():
         return PgConn(database_url())
-    return sqlite3.connect(DB_PATH)
+    return sqlite3.connect(DB_PATH, timeout=30)
 
 
 def init_db():
@@ -1023,6 +1030,8 @@ def init_db():
     c.execute("""CREATE TABLE IF NOT EXISTS grade_sets (owner TEXT PRIMARY KEY, data TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, owner TEXT, email TEXT, display TEXT, lesson_chat TEXT, exam_chat TEXT, created TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS events (ts TEXT, owner TEXT, kind TEXT, model TEXT, ok INTEGER, ms INTEGER, tokens INTEGER, err TEXT)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS login_codes (email TEXT PRIMARY KEY, code_hash TEXT, expires TEXT, attempts INTEGER, sent_at TEXT)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS app_meta (k TEXT PRIMARY KEY, v TEXT)""")
     if not using_pg():
         try:
             c.execute("ALTER TABLE accounts ADD COLUMN profile TEXT")
@@ -1193,6 +1202,7 @@ def delete_account_data(email):
     conn.execute("DELETE FROM grade_sets WHERE owner=?", (email,))
     conn.execute("DELETE FROM accounts WHERE email=?", (email,))
     conn.execute("DELETE FROM sessions WHERE owner=?", (email,))
+    conn.execute("DELETE FROM login_codes WHERE email=?", (email,))
     conn.commit()
     conn.close()
 
@@ -3040,6 +3050,8 @@ def pick_subject():
         st.session_state["pf_subject"] = v
         st.session_state.pf_language_locked = False
         apply_suggested_language()
+    elif v == SUBJECT_CHOICES[0]:
+        st.session_state["pf_subject"] = ""
 
 
 def follow_paper_language(grade=None):
@@ -3055,11 +3067,28 @@ def pick_current_grade():
     follow_paper_language(grade)
 
 
+def remember_taught_grade(grade):
+    if grade not in GRADES_SECONDARY:
+        return
+    taught = st.session_state.get("pf_grades")
+    if not isinstance(taught, list):
+        taught = []
+    if grade not in taught:
+        st.session_state.pf_grades = list(taught) + [grade]
+
+
+def usable_hints(hints):
+    if not hints:
+        return {}
+    return {axis: list(lessons) for axis, lessons in hints.items() if lessons}
+
+
 def pick_prep_grade():
     grade = st.session_state.get("prep_grade")
     if grade in GRADES_SECONDARY:
         st.session_state.pf_grade = grade
         st.session_state.exam_grade = grade
+        remember_taught_grade(grade)
     follow_paper_language(grade)
 
 
@@ -3068,6 +3097,7 @@ def pick_exam_grade():
     if grade in GRADES_SECONDARY:
         st.session_state.pf_grade = grade
         st.session_state.prep_grade = grade
+        remember_taught_grade(grade)
         if grade not in NO_SECTION_GRADES and st.session_state.get("exam_section") in SECTIONS:
             st.session_state.pf_section = st.session_state.exam_section
     follow_paper_language(grade)
@@ -3596,7 +3626,7 @@ def preview_lesson(lang, attach):
             unsafe_allow_html=True,
         )
         return
-    st.caption("المسودة جاهزة. عدّلها على الورقة، ثم حمّلها. القرار يبقى لك.")
+    st.caption("المسودة جاهزة. عدّلها على الورقة، ثم حمّلها.")
     ver = st.session_state.get("ver_lesson", 0)
     with st.expander("عدّل المسودة قبل التحميل", expanded=False):
         new_title = st.text_input("عنوان الدرس", value=d.get("title", ""), key=f"ed_lesson_title_{ver}")
@@ -3627,14 +3657,18 @@ def preview_lesson(lang, attach):
 
     # ---- عرض الدرس على الشاشة ----
     import hashlib
+    st.markdown("#### عرض الدرس على الشاشة")
+    st.caption("الشرائح للتلاميذ. تُبنى بضغطة واحدة، ثم تبقى هنا. بناؤها يُحسب من حد الجذاذات.")
     _h = hashlib.md5(json.dumps(d, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
-    if st.button("🖥️ اعرض الدرس على الشاشة", key="show_slides", use_container_width=True):
-        with st.spinner("أجهّز شرائح العرض..."):
-            try:
-                st.session_state["lesson_deck"] = (_h, make_deck(d, lang).model_dump())
-            except Exception as e:
-                log.exception("make_deck")
-                st.error(friendly_error(e))
+    if st.button("اعرض الدرس على الشاشة", key="show_slides", use_container_width=True):
+        if require_quota("lesson"):
+            with st.spinner("أجهّز شرائح العرض..."):
+                try:
+                    st.session_state["lesson_deck"] = (_h, make_deck(d, lang).model_dump())
+                    consume_quota("lesson")
+                except Exception as e:
+                    log.exception("make_deck")
+                    st.error(friendly_error(e))
     _sd = st.session_state.get("lesson_deck")
     if _sd and _sd[0] == _h:
         _deck = _sd[1]
@@ -3665,7 +3699,7 @@ def preview_lesson(lang, attach):
                     b3.button("🗑️", key=f"dk_del_{_v}_{i}", on_click=_deck_op, args=("del", i))
             st.button("➕ أضف شريحة", key=f"dk_add_{_v}", on_click=_deck_op, args=("add",))
             _ask = st.text_input("أو اطلب تعديلاً بالكلام", placeholder="مثال: اختصر الشرائح، أضف مثالاً، بسّط اللغة", key=f"dk_ask_{_v}")
-            if st.button("طبّق التعديل", key=f"dk_apply_{_v}") and _ask.strip():
+            if st.button("طبّق التعديل", key=f"dk_apply_{_v}") and _ask.strip() and require_quota("lesson"):
                 with st.spinner("أعدّل الشرائح..."):
                     try:
                         _nd = parse_structured(
@@ -3673,6 +3707,7 @@ def preview_lesson(lang, attach):
                              {"role": "user", "content": json.dumps(_deck, ensure_ascii=False) + "\n\nالطلب: " + _ask}],
                             SlideDeck, 0.3, kind="text", effort="low")
                         st.session_state["lesson_deck"] = (_h, _nd.model_dump())
+                        consume_quota("lesson")
                         st.session_state["deck_ver"] = _v + 1
                         st.rerun()
                     except Exception as e:
@@ -3822,19 +3857,265 @@ def preview_exam(lang, meta, target, attach):
 # =====================================================================
 # الدخول
 # =====================================================================
+def login_pepper():
+    conn = db()
+    row = conn.execute("SELECT v FROM app_meta WHERE k=?", ("login_pepper",)).fetchone()
+    if row and row[0]:
+        conn.close()
+        return row[0]
+    pepper = secrets.token_hex(32)
+    conn.execute("DELETE FROM app_meta WHERE k=?", ("login_pepper",))
+    conn.execute("INSERT INTO app_meta (k, v) VALUES (?,?)", ("login_pepper", pepper))
+    conn.commit()
+    conn.close()
+    return pepper
+
+
+def code_hash(code):
+    return hmac.new(login_pepper().encode(), code.encode(), hashlib.sha256).hexdigest()
+
+
+def _first_setting(*names):
+    for name in names:
+        value = _setting(name, "").strip()
+        if value:
+            return value
+    return ""
+
+
+def mail_from():
+    return _first_setting("MAIL_FROM", "SMTP_FROM", "SENDER_EMAIL", "BREVO_FROM", "FROM_EMAIL")
+
+
+def brevo_key():
+    return _first_setting("BREVO_API_KEY", "BREVO_KEY")
+
+
+def mail_ready():
+    sender = mail_from()
+    if not sender:
+        return False
+    if brevo_key():
+        return True
+    return bool(_setting("SMTP_HOST", "").strip())
+
+
+def _login_mail_text(code):
+    return (
+        "رمز الدخول إلى مكتبك البيداغوجي: " + code + "\n"
+        "صالح لمدة 10 دقائق.\n"
+        "إن لم تطلب هذا الرمز، تجاهل الرسالة.\n"
+    )
+
+
+def _login_mail_html(code):
+    return (
+        "<div dir='rtl' style='font-family:Tahoma,Arial,sans-serif;color:#1a2744;line-height:1.7'>"
+        "<p>رمز الدخول إلى مكتبك البيداغوجي:</p>"
+        "<p style='font-size:28px;letter-spacing:4px;font-weight:700'>" + code + "</p>"
+        "<p>صالح لمدة 10 دقائق.</p>"
+        "<p>إن لم تطلب هذا الرمز، تجاهل الرسالة.</p>"
+        "</div>"
+    )
+
+
+def _send_login_mail_brevo(email, code, sender):
+    payload = json.dumps({
+        "sender": {"name": "مكتبي البيداغوجي", "email": sender},
+        "to": [{"email": email}],
+        "subject": "رمز الدخول إلى مكتبك البيداغوجي",
+        "textContent": _login_mail_text(code),
+        "htmlContent": _login_mail_html(code),
+    }).encode("utf-8")
+    req = urllib.request.Request(
+        "https://api.brevo.com/v3/smtp/email",
+        data=payload,
+        headers={
+            "accept": "application/json",
+            "content-type": "application/json",
+            "api-key": brevo_key(),
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            if resp.status >= 300:
+                raise RuntimeError("mail api")
+    except urllib.error.HTTPError as e:
+        raise RuntimeError("mail api") from e
+
+
+def _send_login_mail_smtp(email, code, sender):
+    msg = EmailMessage()
+    msg["Subject"] = "رمز الدخول إلى مكتبك البيداغوجي"
+    msg["From"] = formataddr(("مكتبي البيداغوجي", sender))
+    msg["To"] = email
+    msg.set_content(_login_mail_text(code))
+    msg.add_alternative(_login_mail_html(code), subtype="html")
+    host = _setting("SMTP_HOST", "").strip()
+    port = int(_setting("SMTP_PORT", "587") or "587")
+    user = _setting("SMTP_USER", "").strip()
+    password = _setting("SMTP_PASSWORD", "")
+    use_tls = _setting("SMTP_TLS", "1").strip() != "0"
+    if port == 465:
+        smtp = smtplib.SMTP_SSL(host, port, timeout=20)
+    else:
+        smtp = smtplib.SMTP(host, port, timeout=20)
+    with smtp:
+        smtp.ehlo()
+        if port != 465 and use_tls:
+            smtp.starttls()
+            smtp.ehlo()
+        if user:
+            smtp.login(user, password)
+        smtp.send_message(msg)
+
+
+def send_login_mail(email, code):
+    if not mail_ready():
+        return False
+    sender = mail_from()
+    if brevo_key():
+        _send_login_mail_brevo(email, code, sender)
+    else:
+        _send_login_mail_smtp(email, code, sender)
+    return True
+
+
+def request_login_code(email):
+    email = (email or "").strip().lower()
+    if not EMAIL_RE.match(email):
+        return "bad"
+    conn = db()
+    row = conn.execute("SELECT sent_at FROM login_codes WHERE email=?", (email,)).fetchone()
+    conn.close()
+    if row and row[0]:
+        try:
+            sent = datetime.fromisoformat(row[0])
+        except ValueError:
+            sent = None
+        if sent and (datetime.now() - sent).total_seconds() < 60:
+            return "wait"
+    if not mail_ready():
+        return "fail"
+    code = f"{secrets.randbelow(1000000):06d}"
+    try:
+        send_login_mail(email, code)
+    except Exception:
+        log.exception("send_login_mail")
+        return "fail"
+    now = datetime.now()
+    hashed = code_hash(code)
+    conn = db()
+    conn.execute("DELETE FROM login_codes WHERE email=?", (email,))
+    conn.execute(
+        "INSERT INTO login_codes (email, code_hash, expires, attempts, sent_at) VALUES (?,?,?,?,?)",
+        (email, hashed, (now + timedelta(minutes=10)).isoformat(timespec="seconds"), 0,
+         now.isoformat(timespec="seconds")),
+    )
+    conn.commit()
+    conn.close()
+    return "sent"
+
+
+def confirm_login_code(email, code):
+    email = (email or "").strip().lower()
+    code = re.sub(r"\D", "", code or "")
+    hashed = code_hash(code) if len(code) == 6 else ""
+    conn = db()
+    row = conn.execute(
+        "SELECT code_hash, expires, attempts FROM login_codes WHERE email=?", (email,)
+    ).fetchone()
+    if not row:
+        conn.close()
+        return "expired"
+    stored, expires, attempts = row
+    try:
+        dead = datetime.fromisoformat(expires) < datetime.now()
+    except ValueError:
+        dead = True
+    if dead or int(attempts or 0) >= 5:
+        conn.execute("DELETE FROM login_codes WHERE email=?", (email,))
+        conn.commit()
+        conn.close()
+        return "expired"
+    if len(code) != 6 or not hmac.compare_digest(stored, hashed):
+        conn.execute("UPDATE login_codes SET attempts=? WHERE email=?", (int(attempts or 0) + 1, email))
+        conn.commit()
+        conn.close()
+        return "wrong"
+    conn.execute("DELETE FROM login_codes WHERE email=?", (email,))
+    conn.commit()
+    conn.close()
+    return "ok"
+
+
+def open_email_desk(email):
+    name = get_or_create_account(email)
+    st.session_state.clear()
+    st.session_state.user = {"email": email, "owner": email, "display": name}
+    st.session_state["_tok"] = session_create(st.session_state.user)
+    st.query_params["s"] = st.session_state["_tok"]
+    st.rerun()
+
+
 def email_box(key):
-    email = st.text_input("📧 بريدك الإلكتروني", key=f"email_{key}", placeholder="name@example.com")
-    if st.button("متابعة", type="primary", key=f"go_{key}"):
-        e = email.strip().lower()
-        if not EMAIL_RE.match(e):
-            st.error("اكتب بريداً إلكترونياً صحيحاً.")
+    pending = (st.session_state.get("login_pending") or "").strip().lower()
+    email = st.text_input(
+        "📧 بريدك الإلكتروني",
+        value=pending,
+        key=f"email_{key}",
+        placeholder="name@example.com",
+        disabled=bool(pending),
+    )
+    if not pending:
+        if st.button("أرسل الرمز", key=f"go_{key}", use_container_width=True):
+            try:
+                status = request_login_code(email)
+            except Exception:
+                log.exception("request_login_code")
+                status = "fail"
+            if status == "sent":
+                st.session_state.login_pending = email.strip().lower()
+                st.rerun()
+            elif status == "wait":
+                st.warning("انتظر دقيقة قبل طلب رمز جديد.")
+            elif status == "bad":
+                st.error("اكتب بريداً إلكترونياً صحيحاً.")
+            else:
+                st.error("تعذر إرسال الرمز الآن. أعد المحاولة بعد قليل.")
+        return
+    st.caption("أرسلنا رمزاً من 6 أرقام إلى بريدك. صلاحيته 10 دقائق.")
+    code = st.text_input("الرمز", key=f"code_{key}", placeholder="000000", max_chars=6)
+    c1, c2 = st.columns(2)
+    if c1.button("ادخل", type="primary", key=f"code_go_{key}", use_container_width=True):
+        try:
+            status = confirm_login_code(pending, code)
+        except Exception:
+            log.exception("confirm_login_code")
+            status = "expired"
+        if status == "ok":
+            open_email_desk(pending)
+        elif status == "wrong":
+            st.error("الرمز غير صحيح.")
         else:
-            name = get_or_create_account(e)
-            st.session_state.clear()
-            st.session_state.user = {"email": e, "owner": e, "display": name}
-            st.session_state["_tok"] = session_create(st.session_state.user)
-            st.query_params["s"] = st.session_state["_tok"]
-            st.rerun()
+            st.session_state.login_pending = ""
+            st.error("انتهت صلاحية الرمز. اطلب رمزاً جديداً.")
+    if c2.button("بريد آخر", key=f"code_back_{key}", use_container_width=True):
+        st.session_state.login_pending = ""
+        st.rerun()
+    if st.button("أرسل رمزاً جديداً", key=f"code_again_{key}", use_container_width=True):
+        try:
+            status = request_login_code(pending)
+        except Exception:
+            log.exception("request_login_code")
+            status = "fail"
+        if status == "sent":
+            st.success("أرسلنا رمزاً جديداً.")
+        elif status == "wait":
+            st.warning("انتظر دقيقة قبل طلب رمز جديد.")
+        else:
+            st.error("تعذر إرسال الرمز الآن. أعد المحاولة بعد قليل.")
 
 
 PRIVACY_TEXT = """
@@ -3843,6 +4124,7 @@ PRIVACY_TEXT = """
 - أوراقك لا تُستخدم لتدريب عام.
 - يُرسَل نص طلباتك وصور الوثائق التي ترفعها إلى خدمة ذكاء اصطناعي خارجية (OpenAI) لمعالجتها فقط.
 - نحفظ بريدك وملفك البيداغوجي ومحادثاتك لنوفّر لك الخدمة وتجدها لاحقاً.
+- الدخول بالبريد يتم برمز قصير نرسله إلى بريدك. لا نطلب كلمة سر.
 - قائمة أسماء القسم تُحفظ في جلستك فقط ولا تُرسَل للذكاء الاصطناعي إلا إذا اخترت أن يقرأ الاسم من الورقة. اختر «حسب ترتيب الرفع» لإبقاء الأسماء عندك. لا تُدخل معطيات حساسة أخرى عن التلاميذ.
 - مخرجات الذكاء الاصطناعي قد تحتوي أخطاء: راجع كل جذاذة وامتحان وعلامة قبل اعتمادها.
 - يمكنك في أي وقت حذف كل بياناتك من القائمة الجانبية (زر «احذف بياناتي»).
@@ -3899,10 +4181,23 @@ st.html(
 st.markdown("""<style>
 :root { --ink:#1a2744; --paper:#f4efe6; --red:#8E1B2C; --red-d:#6d1220; --gold:#c4a35a; }
 .stApp { background: var(--paper); color: #1c1917; }
+[data-testid="stMain"], [data-testid="stMainBlockContainer"],
+section[data-testid="stSidebar"] { direction: rtl; }
+[data-testid="stHeader"], [data-testid="stToolbar"] { direction: ltr; }
+[data-testid="stTextInput"] input, [data-testid="stTextArea"] textarea { text-align: right; }
+.land-cards {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+.land-card {
+  background: #fff; border: 1px solid #eadfce; border-radius: 16px; padding: 16px 16px 14px; }
+.land-card strong { display: block; color: #1a2744 !important; font-size: 18px; margin-bottom: 6px; }
+.land-card p { margin: 0; color: #5c5346 !important; font-size: 15px; line-height: 1.7; }
+.land-mail {
+  background: #fff; border: 1px solid #eadfce; border-radius: 16px; padding: 14px 16px 6px; margin: 8px 0 12px; }
+.hero-card { border-bottom: 3px solid #c4a35a; }
 .desk-hero {
   background: #1a2744; color: #f6f1e8; border-radius: 20px; padding: 22px 24px 18px;
   margin: 4px 0 16px; border-bottom: 3px solid #c4a35a; }
-.desk-hero .kicker { color: #c4a35a !important; font-weight: 700; font-size: 13px; letter-spacing: .04em; }
+.desk-hero .kicker { color: #c4a35a !important; font-weight: 700; font-size: 13px; }
 .desk-hero h2 { color: #ffffff !important; margin: 6px 0 6px; font-size: 28px; }
 .desk-hero p { color: #f6f1e8 !important; margin: 0; font-size: 16px; line-height: 1.7; }
 .empty-desk {
@@ -3921,11 +4216,16 @@ st.markdown("""<style>
 .ready-strip strong { color: #1a2744; }
 .ready-strip span { color: #5c5346; }
 [data-testid="stHeader"] { background: transparent; }
-h1, h2, h3 { color: var(--ink) !important; letter-spacing: -0.02em; }
+h1, h2, h3 { color: var(--ink) !important; }
 .hero-card, .hero-card h1, .hero-card h2, .hero-card p, .hero-card span, .hero-card div,
 .hero-card [data-testid="stMarkdownContainer"] p, .hero-card [data-testid="stMarkdownContainer"] span,
 .hero-card h1 span { color: #f6f1e8 !important; }
-[data-testid="stCaption"] { color: #5c5346 !important; }
+[data-testid="stCaption"] { color: #5c5346 !important; font-size: 16px !important; line-height: 1.7 !important; }
+.desk-note {
+  background: #fff; border: 1px solid #eadfce; border-radius: 14px;
+  padding: 12px 14px; margin: 0 0 10px; color: #1a2744 !important;
+  font-size: 16px; line-height: 1.7; }
+.desk-note strong { color: #1a2744 !important; }
 [data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"] {
   width: auto !important; background: var(--ink); color: #fff !important; border-radius: 999px; padding: 6px 14px; }
 button[kind="primary"], [data-testid="stBaseButton-primary"] {
@@ -4121,6 +4421,8 @@ label, label p, [data-testid="stWidgetLabel"], [data-testid="stWidgetLabel"] p,
   .grade-step span { font-size: 13px; }
   .stButton > button { min-height: 52px !important; }
   .phone-shot-main { min-height: 68px; font-size: 22px; }
+  .land-cards { grid-template-columns: 1fr; }
+  .hero-card h1 { font-size: 28px !important; }
 }
 [data-baseweb="input"] > div, [data-baseweb="textarea"] > div, [data-baseweb="select"] > div {
   background: #fff !important; border-radius: 10px !important; }
@@ -4163,6 +4465,9 @@ section[data-testid="stSidebar"] textarea {
 [data-testid="stMarkdownContainer"] .hero-card h1 {
   color: #f6f1e8 !important; }
 [data-testid="stMarkdownContainer"] .hero-card div:first-child { color: #c4a35a !important; }
+[data-testid="stMarkdownContainer"] .land-card strong,
+[data-testid="stMarkdownContainer"] .land-mail strong { color: #1a2744 !important; }
+[data-testid="stMarkdownContainer"] .land-card p { color: #5c5346 !important; }
 [data-testid="stMarkdownContainer"] .desk-hero,
 [data-testid="stMarkdownContainer"] .desk-hero p,
 [data-testid="stMarkdownContainer"] .desk-hero span,
@@ -4177,6 +4482,13 @@ section[data-testid="stSidebar"] textarea {
 [data-testid="stMarkdownContainer"] .empty-desk p { color: #5c5346 !important; }
 [data-testid="stMarkdownContainer"] .paper-card .paper-kicker { color: #8E1B2C !important; }
 [data-testid="stMarkdownContainer"] .paper-card h3 { color: #1a2744 !important; }
+.stApp, [data-testid="stMarkdownContainer"] p { font-size: 16px; line-height: 1.7; }
+.stButton > button, [data-testid="stBaseButton-secondary"] { min-height: 48px !important; }
+button[kind="primary"], [data-testid="stBaseButton-primary"] { min-height: 56px !important; font-size: 18px !important; }
+[data-testid="stTextInput"] input, [data-testid="stSelectbox"] div[data-baseweb="select"] { min-height: 48px; }
+@media (max-width: 768px) {
+  .stButton > button { width: 100%; }
+}
 </style>""", unsafe_allow_html=True)
 
 st.html(
@@ -4237,24 +4549,24 @@ if "user" not in st.session_state:
 if "user" not in st.session_state:
     st.markdown(
         """<div class="hero-card" style="background:#1a2744;color:#f6f1e8;border-radius:20px;padding:28px 26px 22px;margin-bottom:18px">
-        <div style="color:#c4a35a;font-weight:700;letter-spacing:.04em;font-size:13px">من السابعة أساسي إلى البكالوريا · كل الاختصاصات</div>
+        <div style="color:#c4a35a;font-weight:700;font-size:13px">من السابعة أساسي إلى البكالوريا · كل الاختصاصات</div>
         <h1 style="color:#ffffff !important;margin:8px 0 6px;font-size:34px">مكتبك البيداغوجي</h1>
-        <p style="margin:0;font-size:18px;line-height:1.7;color:#f6f1e8 !important">تختار الدرس، فتخرج الجذاذة بأسلوبك. تعدّلها، تعتمدها، ثم تطبعها. الوقت يبقى لك ولتلاميذك.</p>
+        <p style="margin:0;font-size:18px;line-height:1.7;color:#f6f1e8 !important">حضّر حصتك. القرار يبقى لك.</p>
+        </div>
+        <div class="land-cards">
+        <div class="land-card"><strong>الجذاذة</strong><p>المستوى والدرس من البرنامج. المسودة تخرج جاهزة، واسمك على الورقة.</p></div>
+        <div class="land-card"><strong>الفرض وسلّمه</strong><p>الأجزاء والنقاط التي تحددها، ومعها عناصر الإجابة نقطة بنقطة.</p></div>
+        <div class="land-card"><strong>تصحيح الأوراق</strong><p>تصوّر الورقة بكاميرا الهاتف، وتراجع العلامة قبل اعتمادها.</p></div>
         </div>""",
         unsafe_allow_html=True,
     )
-    c1, c2, c3 = st.columns(3)
-    c1.info("**الجذاذة**\n\nالمستوى والدرس من البرنامج. المسودة تخرج جاهزة، واسمك على الورقة.")
-    c2.info("**الفرض وسلّمه**\n\nالأجزاء والنقاط التي تحددها، ومعها عناصر الإجابة نقطة بنقطة.")
-    c3.info("**تصحيح الأوراق**\n\nتصوّر الورقة بكاميرا الهاتف، وتراجع العلامة قبل اعتمادها.")
-    st.divider()
     if st.button("ادخل إلى مكتبك", type="primary", use_container_width=True):
         st.session_state.user = {"email": None, "owner": "guest:" + str(uuid.uuid4()), "display": "الأستاذ(ة)"}
         st.session_state["_tok"] = session_create(st.session_state.user)
         st.query_params["s"] = st.session_state["_tok"]
         st.rerun()
     st.caption("بالدخول أنت توافق على سياسة الخصوصية، وتبقى مسؤولاً عن استعمال أسماء تلاميذك وفق ضوابط مؤسستك.")
-    st.markdown("**بريدك يحفظ الجذاذات والفروض وجدول النقط. بلا كلمة سر.**")
+    st.markdown('<div class="land-mail"><strong>بريدك يحفظ مكتبك. نرسل رمزاً قصيراً، بلا كلمة سر.</strong></div>', unsafe_allow_html=True)
     email_box("landing")
     with st.expander("🔒 سياسة الخصوصية والاستعمال"):
         st.markdown(PRIVACY_TEXT)
@@ -4457,9 +4769,8 @@ with st.sidebar:
 
     st.divider()
     st.subheader("📋 بيانات المادة")
-    if st.session_state.get("subj_pick") not in SUBJECT_CHOICES and prof("subject") in SUBJECT_CHOICES:
-        st.session_state.subj_pick = prof("subject")
-    st.selectbox("اختر المادة", SUBJECT_CHOICES, key="subj_pick", on_change=pick_subject)
+    if prof("subject").strip() and prof("subject") != SUBJECT_CHOICES[0]:
+        st.caption(f"المادة الحالية: {prof('subject')}. غيّرها من صفحة الجذاذة.")
     with st.expander("مادة أخرى"):
         st.text_input("اكتب اسم المادة", key="pf_subject", placeholder="مثال: التربية المدنية")
     st.session_state.pf_cycle = "إعدادي وثانوي"
@@ -4478,10 +4789,7 @@ with st.sidebar:
         follow_paper_language(st.session_state.pf_grade)
     st.session_state._seen_pf_grade = st.session_state.pf_grade
     if st.session_state.pf_grade in GRADES_SECONDARY:
-        if st.session_state.get("prep_grade") != st.session_state.pf_grade:
-            st.session_state.prep_grade = st.session_state.pf_grade
-        if st.session_state.get("exam_grade") != st.session_state.pf_grade:
-            st.session_state.exam_grade = st.session_state.pf_grade
+        remember_taught_grade(st.session_state.pf_grade)
     if st.session_state.pf_grade not in NO_SECTION_GRADES:
         if st.session_state.pf_section not in SECTIONS:
             st.session_state.pf_section = SECTION_NONE
@@ -4537,8 +4845,16 @@ with st.sidebar:
 # =====================================================================
 # التبويبات
 # =====================================================================
+if LIMITS_ENABLED:
+    st.markdown(f'<div class="desk-note"><strong>حد هذا الشهر.</strong> {quota_line()}</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="desk-note">جذاذاتك وفروضك وعلاماتك تبقى ما دام حسابك موجوداً. صور أوراق التلاميذ تُحفظ 14 يوماً ثم تُحذف. أوراقك لا تُستخدم لتدريب عام.</div>',
+    unsafe_allow_html=True,
+)
+if st.session_state.pop("_photos_expired_notice", False):
+    st.caption("حُذفت صور أوراق التلاميذ بعد 14 يوماً. العلامات بقيت.")
 if not prof("subject").strip():
-    st.warning("👈 اختر المادة والمستوى من القائمة الجانبية لنتائج أدق.")
+    st.caption("اختر المادة من صفحة الجذاذة لتظهر المحاور والدروس.")
 
 if identity_ready():
     st.caption(f"على الورقة: {prof('name')} · {prof('school')}")
@@ -4551,8 +4867,7 @@ if identity_ready():
             else:
                 st.warning("اكتب الاسم واسم المعهد.")
 else:
-    with st.container(border=True):
-        st.markdown("#### اسمك ومعهدك على الورقة")
+    with st.expander("اسمك ومعهدك على الورقة", expanded=False):
         st.caption("أول مرة فقط. اكتبهما كما تريد ظهورهما على الجذاذة والفرض، بالعربية أو بالفرنسية. بعد ذلك يظهران وحدهما، ويمكنك تعديلهما.")
         ic1, ic2 = st.columns(2)
         _idn = ic1.text_input("الاسم واللقب", key="identity_name")
@@ -4565,11 +4880,6 @@ else:
 
 tab_lesson, tab_exam, tab_grader, tab_profile = st.tabs(["📄 جذاذاتي", "📝 فروضي", "🔍 تصحيح الأوراق", "👤 ملفي"])
 st.caption("اختر الدرس، راجع المسودة، ثم حمّلها.")
-if LIMITS_ENABLED:
-    st.caption(quota_line())
-st.caption("جذاذاتك وفروضك وعلاماتك تبقى ما دام حسابك موجوداً. صور أوراق التلاميذ تُحفظ 14 يوماً ثم تُحذف. أوراقك لا تُستخدم لتدريب عام.")
-if st.session_state.pop("_photos_expired_notice", False):
-    st.caption("حُذفت صور أوراق التلاميذ بعد 14 يوماً. العلامات بقيت.")
 
 
 # ---------- ملفي (يُنفَّذ أولاً لتكون القيم محدّثة) ----------
@@ -4579,7 +4889,7 @@ def profile_ui():
     c1, c2 = st.columns(2)
     c1.text_input("الاسم واللقب (يظهر في الوثائق)", key="pf_name")
     c2.text_input("المؤسسة", key="pf_school")
-    st.caption("المادة والمستوى واللغة تختارها من القائمة الجانبية على اليسار 👈")
+    st.caption("المادة والمستوى تختارهما من صفحة الجذاذة. اللغة تتبع المادة والمستوى، ويمكنك تغييرها هنا.")
     st.slider("درجة الإبداع", 0.1, 1.0, step=0.1, key="pf_creativity", help="0.1 دقيق جداً (رياضيات)، 1.0 إبداعي (تاريخ)")
     color_picker_ui("profile")
 
@@ -4649,7 +4959,7 @@ def _advance_lesson_pick():
     """Move the prep form to the next official lesson, if the lists are showing."""
     grade = st.session_state.get("prep_grade") or prof("grade")
     section = st.session_state.get("prep_section") or SECTION_NONE
-    hints = lesson_hints(prof("subject"), grade, section)
+    hints = usable_hints(lesson_hints(prof("subject"), grade, section))
     if not hints:
         st.session_state._lesson_advanced = "manual"
         return
@@ -4657,6 +4967,8 @@ def _advance_lesson_pick():
     axis_key = f"prep_axis_pick|{sig}"
     axes = list(hints)
     axis = st.session_state.get(axis_key)
+    if axis not in axes and len(axes) == 1:
+        axis = axes[0]
     if axis not in axes:
         st.session_state._lesson_advanced = "manual"
         return
@@ -4704,40 +5016,59 @@ with tab_lesson:
     def _lesson_form(rebuild=False):
         with st.container(border=True):
             st.markdown("#### بيانات الحصة")
-            st.caption("المستوى والمدة والدرس تكفي. الكتاب اختياري، والكتابة اليدوية تبقى متاحة.")
-            taught = prof("grades") if isinstance(prof("grades"), list) and prof("grades") else [prof("grade")]
-            if st.session_state.get("prep_grade") not in taught:
-                st.session_state.prep_grade = prof("grade") if prof("grade") in taught else taught[0]
-            elif st.session_state.get("prep_grade") != prof("grade") and prof("grade") in taught:
-                st.session_state.prep_grade = prof("grade")
+            st.caption("اختر المادة، ثم المستوى، ثم المحور، ثم الدرس. بعدها اضغط ابنِ المسودة.")
+            if st.session_state.get("subj_pick") not in SUBJECT_CHOICES:
+                st.session_state.subj_pick = prof("subject") if prof("subject") in SUBJECT_CHOICES else SUBJECT_CHOICES[0]
+            st.selectbox("المادة", SUBJECT_CHOICES, key="subj_pick", on_change=pick_subject)
+            if st.session_state.get("prep_grade") not in GRADES_SECONDARY:
+                st.session_state.prep_grade = prof("grade") if prof("grade") in GRADES_SECONDARY else GRADES_SECONDARY[0]
             g1, g2 = st.columns(2)
-            prep_grade = g1.selectbox("مستوى هذه الحصة", taught, index=taught.index(prof("grade")) if prof("grade") in taught else 0, key="prep_grade", on_change=pick_prep_grade)
+            prep_grade = g1.selectbox("مستوى هذه الحصة", GRADES_SECONDARY, key="prep_grade", on_change=pick_prep_grade)
             prep_duration = g2.selectbox("مدة الحصة", ["55 دقيقة", "ساعة", "ساعتان"], key="prep_duration")
             prep_section = SECTION_NONE
             if prep_grade not in NO_SECTION_GRADES:
                 if st.session_state.get("prep_section") not in SECTIONS:
                     st.session_state.prep_section = prof("section") if prof("section") in SECTIONS else SECTION_NONE
                 prep_section = st.selectbox("شعبة هذه الحصة", SECTIONS, key="prep_section")
-            hints = lesson_hints(prof("subject"), prep_grade, prep_section)
+            hints = usable_hints(lesson_hints(prof("subject"), prep_grade, prep_section)) if prof("subject").strip() and prof("subject") != SUBJECT_CHOICES[0] else {}
             hint_sig = f"{prof('subject')}|{prep_grade}|{prep_section}"
-            if hints:
-                st.caption("محاور ودروس البرنامج لهذا المستوى. يمكنك الكتابة يدوياً إن لم تجد درسك.")
-                axis_options = list(hints) + ["أكتب بنفسي"]
-                axis_key = f"prep_axis_pick|{hint_sig}"
-                if st.session_state.get(axis_key) not in axis_options:
-                    st.session_state.pop(axis_key, None)
-                axis_pick = st.selectbox("المحور", axis_options, key=axis_key)
-                prep_axis = st.text_input("اكتب المحور", key="prep_axis") if axis_pick == "أكتب بنفسي" else axis_pick
-                if axis_pick == "أكتب بنفسي":
-                    prep_title = st.text_input("الدرس", key="prep_lesson", placeholder="عنوان الدرس")
-                else:
-                    lesson_options = hints[axis_pick] + ["أكتب درساً آخر"]
-                    lesson_key = f"prep_lesson_pick|{hint_sig}|{axis_pick}"
+            if not prof("subject").strip() or prof("subject") == SUBJECT_CHOICES[0]:
+                st.caption("بعد اختيار المادة والمستوى تظهر أسماء المحاور، ثم أسماء الدروس.")
+                prep_axis, prep_title = "", ""
+            elif hints:
+                axes = list(hints)
+                generic_axis = len(axes) == 1 and axes[0] == "دروس البرنامج"
+                if generic_axis:
+                    st.caption("دروس البرنامج لهذا المستوى. اضغط الدرس، أو اكتبه إن أردت إضافة درس.")
+                    prep_axis = axes[0]
+                    lesson_options = hints[prep_axis] + ["أكتب درساً آخر"]
+                    lesson_key = f"prep_lesson_pick|{hint_sig}|{prep_axis}"
                     if st.session_state.get(lesson_key) not in lesson_options:
                         st.session_state.pop(lesson_key, None)
                     lesson_pick = st.selectbox("الدرس", lesson_options, key=lesson_key)
                     prep_title = st.text_input("اكتب الدرس", key="prep_lesson") if lesson_pick == "أكتب درساً آخر" else lesson_pick
+                else:
+                    st.caption("محاور ودروس البرنامج لهذا المستوى. اضغط فقط، واكتب إن أردت إضافة محور أو درس.")
+                    axis_options = axes + ["أكتب بنفسي"]
+                    axis_key = f"prep_axis_pick|{hint_sig}"
+                    if st.session_state.get(axis_key) not in axis_options:
+                        st.session_state.pop(axis_key, None)
+                    axis_pick = st.selectbox("المحور", axis_options, key=axis_key)
+                    prep_axis = st.text_input("اكتب المحور", key="prep_axis") if axis_pick == "أكتب بنفسي" else axis_pick
+                    if axis_pick == "أكتب بنفسي":
+                        prep_title = st.text_input("الدرس", key="prep_lesson", placeholder="عنوان الدرس")
+                    else:
+                        lesson_options = hints[axis_pick] + ["أكتب درساً آخر"]
+                        lesson_key = f"prep_lesson_pick|{hint_sig}|{axis_pick}"
+                        if st.session_state.get(lesson_key) not in lesson_options:
+                            st.session_state.pop(lesson_key, None)
+                        lesson_pick = st.selectbox("الدرس", lesson_options, key=lesson_key)
+                        prep_title = st.text_input("اكتب الدرس", key="prep_lesson") if lesson_pick == "أكتب درساً آخر" else lesson_pick
+            elif not subject_taught(prof("subject"), prep_grade, prep_section):
+                st.caption("هذه المادة لا تُدرَّس في هذا المستوى. اختر مادة أخرى.")
+                prep_axis, prep_title = "", ""
             else:
+                st.caption("لهذا المستوى وهذه المادة تكتب المحور والدرس بنفسك.")
                 p1, p2 = st.columns(2)
                 prep_axis = p1.text_input("المحور", key="prep_axis", placeholder="مثال: الأعداد والحساب")
                 prep_title = p2.text_input("الدرس", key="prep_lesson", placeholder="عنوان الدرس")
@@ -4749,12 +5080,12 @@ with tab_lesson:
                 prep_files = capture_sources("prep_lesson", file_label="📁 أو اختر صورة أو PDF أو أي ملف")
             prep_note = st.text_input("ملاحظة قصيرة (اختياري)", key="prep_note", placeholder="مثال: ركّز على التمارين")
             _go = "أعد بناء المسودة" if rebuild else "ابنِ المسودة"
-            st.caption(f"لغة هذه الجذاذة: {paper_language_for(prep_grade)}. تتبع المادة والمستوى، ويمكنك تغييرها من القائمة الجانبية.")
+            st.caption(f"لغة هذه الجذاذة: {paper_language_for(prep_grade)}. تتبع المادة والمستوى.")
             if st.button(_go, type="secondary" if rebuild else "primary", key="prep_go", use_container_width=True):
                 if not identity_ready():
                     st.warning("اكتب اسمك واسم المعهد أعلى الصفحة قبل إخراج الورقة.")
                 elif not prof("subject").strip():
-                    st.warning("اختر المادة من القائمة الجانبية أولاً.")
+                    st.warning("اختر المادة من صفحة الجذاذة أولاً.")
                 elif not str(prep_title or "").strip():
                     st.warning("اختر الدرس أو اكتبه أولاً.")
                 elif prep_source.startswith("أرفع") and not prep_files:
@@ -4821,7 +5152,7 @@ with tab_exam:
         f"""<div class="desk-hero">
         <div class="kicker">فرض اليوم · {_subj} · {_exam_grade}</div>
         <h2>{"راجع فرضك وسلّمه" if _has_exam else "حضّر فرضك"}</h2>
-        <p>{"الورقتان أمامك: ورقة التلميذ وورقة الإصلاح. عدّل ما لا يناسب قسمك، ثم حمّلهما. القرار يبقى لك." if _has_exam else "اختر الدروس ونوع الفرض. تخرج ورقة التلميذ وورقة الإصلاح معاً، وأنت تعدّلهما قبل الطباعة."}</p>
+        <p>{"راجع ورقة التلميذ وورقة الإصلاح قبل الطباعة." if _has_exam else "اختر الدروس ونوع الفرض. تخرج ورقة التلميذ وورقة الإصلاح معاً، وأنت تعدّلهما قبل الطباعة."}</p>
         </div>""",
         unsafe_allow_html=True,
     )
@@ -4875,13 +5206,10 @@ with tab_exam:
         with st.container(border=True):
             st.markdown("#### بيانات الفرض")
             st.caption("المستوى والدروس والنوع والمدة والمجموع تكفي. الكتاب اختياري، والكتابة اليدوية تبقى متاحة.")
-            taught = prof("grades") if isinstance(prof("grades"), list) and prof("grades") else [prof("grade")]
-            if st.session_state.get("exam_grade") not in taught:
-                st.session_state.exam_grade = prof("grade") if prof("grade") in taught else taught[0]
-            elif st.session_state.get("exam_grade") != prof("grade") and prof("grade") in taught:
-                st.session_state.exam_grade = prof("grade")
+            if st.session_state.get("exam_grade") not in GRADES_SECONDARY:
+                st.session_state.exam_grade = prof("grade") if prof("grade") in GRADES_SECONDARY else GRADES_SECONDARY[0]
             g1, g2 = st.columns(2)
-            exam_grade = g1.selectbox("مستوى هذا الفرض", taught, key="exam_grade", on_change=pick_exam_grade)
+            exam_grade = g1.selectbox("مستوى هذا الفرض", GRADES_SECONDARY, key="exam_grade", on_change=pick_exam_grade)
             exam_section = SECTION_NONE
             if exam_grade not in NO_SECTION_GRADES:
                 if st.session_state.get("exam_section") not in SECTIONS:
@@ -4896,9 +5224,11 @@ with tab_exam:
             ex_total = d2.number_input("المجموع", min_value=1.0, max_value=100.0, value=20.0, step=1.0, key="ex_total")
             ex_date = d3.date_input("التاريخ", datetime.now(), key="ex_date").strftime("%d/%m/%Y")
             ex_custom = st.text_input("عنوان مخصص (اختياري)", key="ex_custom")
-            hints = lesson_hints(prof("subject"), exam_grade, exam_section)
+            hints = usable_hints(lesson_hints(prof("subject"), exam_grade, exam_section))
             lesson_choices = []
-            if hints:
+            if not subject_taught(prof("subject"), exam_grade, exam_section):
+                st.caption("هذه المادة لا تُدرَّس في هذا المستوى. اختر مادة أخرى.")
+            elif hints:
                 for axis, lessons in hints.items():
                     for lesson in lessons:
                         lesson_choices.append(f"{axis} — {lesson}")
@@ -4924,7 +5254,7 @@ with tab_exam:
                 if not identity_ready():
                     st.warning("اكتب اسمك واسم المعهد أعلى الصفحة قبل إخراج الورقة.")
                 elif not prof("subject").strip():
-                    st.warning("اختر المادة من القائمة الجانبية أولاً.")
+                    st.warning("اختر المادة من صفحة الجذاذة أولاً.")
                 elif not topics and not exam_files:
                     st.warning("اختر درساً واحداً على الأقل، أو اكتبه، أو ارفع صفحة.")
                 elif exam_source.startswith("أرفع") and not exam_files:
@@ -5028,7 +5358,7 @@ with tab_grader:
             st.session_state.class_size = int(_gs.get("class_size", 0) or 0)
             st.session_state.absent_n = int(_gs.get("absent", 0) or 0)
     st.subheader("تصحيح أوراق التلاميذ")
-    st.caption("العلامة تُقترح، وأنت تعتمدها وتكتبها على الورقة.")
+    st.caption("صوّر الورقة، راجع العلامة، ثم اعتمدها.")
     _top = st.container()
 
     def parse_roster(text, file):
